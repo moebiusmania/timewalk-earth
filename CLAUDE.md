@@ -19,6 +19,8 @@ bun run stills              # re-render arrival images in public/assets/menu (ne
 bun run assets|planet       # re-download and prepare scans / planet maps (large, into .cache)
 ```
 
+Pushing to `main` tests, builds and deploys to GitHub Pages (`.github/workflows/pages.yml`). The site lives under a subpath, so asset URLs must go through `import.meta.env.BASE_URL`.
+
 There is no linter. `shoot` and `stills` use `/usr/bin/brave` unless `BROWSER=` is set; `SIZE=`, `Q=` (quality) and `URL=` also apply. `?prova&era=<id>` in dev loads an era with no menu (`src/dev.ts`). Visual changes are verified with `shoot` images; effects such as trails and motion blur only show with a walk speed.
 
 ## Architecture
