@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Timewalk is a first-person walk on the ancient Earth, in the browser: from orbit you scroll through the planet's history, then drop into an epoch and explore it on foot. TypeScript, three.js with custom shaders, Vite, Bun. No UI framework. Not a git repository. `README.md` (Italian) has the player controls, scope and full source list. Code is AGPL-3.0, original content CC BY 4.0; a new source or third-party asset goes in both `CREDITS.md` and `README.md`, and `vite.config.ts` copies the credit and license files into `dist/`.
+Timewalk is a first-person walk on the ancient Earth, in the browser: from orbit you scroll through the planet's history, then drop into an epoch and explore it on foot. TypeScript, three.js with custom shaders, Vite, Bun. No UI framework. Git remote: `github.com/moebiusmania/timewalk-earth` (public, SHA-256 object format). `README.md` (Italian) has the player controls, scope and full source list. Code is AGPL-3.0, original content CC BY 4.0; a new source or third-party asset goes in both `CREDITS.md` and `README.md`, and `vite.config.ts` copies the credit and license files into `dist/`.
 
 ## Commands
 
