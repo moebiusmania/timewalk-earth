@@ -1,0 +1,287 @@
+@import '@fontsource-variable/archivo/wdth.css';
+
+:root { color-scheme: dark; font: 400 17px/1.5 'Archivo Variable', system-ui, sans-serif; color: #fff; background: #000; -webkit-font-smoothing: antialiased; }
+*, ::before, ::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+/* Col dito non si seleziona testo, non si apre il menu di sistema, non si ingrandisce con due tocchi. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; font-weight: 400; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+[hidden] { display: none !important; }
+/* Dopo un clic il browser nasconde il contorno: con il gamepad serve sempre. */
+:focus-visible, [data-comandi='gamepad'] :focus { outline: 3px solid #fff; outline-offset: 4px; }
+
+#ui { --margine: clamp(28px, 4.2vw, 76px); --carota: clamp(58px, 5.4vw, 92px); position: fixed; inset: 0; pointer-events: none; }
+#ui button, #ui input, #ui a, #ui .foglio { pointer-events: auto; }
+.schermata { position: absolute; inset: 0; }
+
+/* Fra il pianeta e il testo: solo quanto basta a leggere. */
+/* Sfumature a coseno: con due sole tappe lineari si vedrebbe la riga dove finiscono. */
+.velo { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; background: linear-gradient(to right, rgb(0 0 0 / 0.620) 0.0%, rgb(0 0 0 / 0.589) 9.4%, rgb(0 0 0 / 0.503) 18.9%, rgb(0 0 0 / 0.379) 28.3%, rgb(0 0 0 / 0.241) 37.7%, rgb(0 0 0 / 0.117) 47.1%, rgb(0 0 0 / 0.031) 56.6%, transparent 66%), linear-gradient(to left, rgb(0 0 0 / 0.500) 0.0%, rgb(0 0 0 / 0.475) 4.6%, rgb(0 0 0 / 0.406) 9.1%, rgb(0 0 0 / 0.306) 13.7%, rgb(0 0 0 / 0.194) 18.3%, rgb(0 0 0 / 0.094) 22.9%, rgb(0 0 0 / 0.025) 27.4%, transparent 32%), linear-gradient(to top, rgb(0 0 0 / 0.500) 0.0%, rgb(0 0 0 / 0.475) 7.7%, rgb(0 0 0 / 0.406) 15.4%, rgb(0 0 0 / 0.306) 23.1%, rgb(0 0 0 / 0.194) 30.9%, rgb(0 0 0 / 0.094) 38.6%, rgb(0 0 0 / 0.025) 46.3%, transparent 54%); }
+/* In discesa la carota non c'è: basta scurire dietro ai testi in basso. */
+[data-schermata='viaggio'] .velo { background: linear-gradient(to top right, rgb(0 0 0 / 0.500) 0.0%, rgb(0 0 0 / 0.475) 7.4%, rgb(0 0 0 / 0.406) 14.9%, rgb(0 0 0 / 0.306) 22.3%, rgb(0 0 0 / 0.194) 29.7%, rgb(0 0 0 / 0.094) 37.1%, rgb(0 0 0 / 0.025) 44.6%, transparent 52%), linear-gradient(to top, rgb(0 0 0 / 0.700) 0.0%, rgb(0 0 0 / 0.665) 8.3%, rgb(0 0 0 / 0.568) 16.6%, rgb(0 0 0 / 0.428) 24.9%, rgb(0 0 0 / 0.272) 33.1%, rgb(0 0 0 / 0.132) 41.4%, rgb(0 0 0 / 0.035) 49.7%, transparent 58%); }
+:is([data-schermata='menu'], [data-schermata='ritorno'], [data-schermata='viaggio'], [data-schermata='titolo']) .velo { opacity: 1; }
+/* Il paesaggio d'arrivo: un fotogramma del motore, che avanza piano mentre l'era si carica. */
+.approdo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; visibility: hidden; transform: scale(1.16); }
+[data-schermata='viaggio'] .approdo.visibile { visibility: visible; opacity: 1; transform: scale(1.02); filter: none; animation: nubi 2.2s ease-out; transition: opacity .65s ease-in, transform 14s cubic-bezier(.12, .6, .3, 1); }
+@keyframes nubi { from { filter: blur(26px) brightness(1.7) saturate(.4); } }
+.sipario { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1.1s ease; }
+.buio .sipario { opacity: 1; transition-duration: .55s; }
+
+/* Il titolo si riduce a marchio quando il viaggio comincia: è sempre lo stesso elemento. */
+.marchio { --corpo: clamp(84px, 14.2vw, 290px); position: absolute; left: var(--margine); top: calc(var(--margine) * .8); font-weight: 760; font-size: var(--corpo); line-height: 1; font-stretch: 125%; letter-spacing: -.035em; white-space: nowrap; transform-origin: 0 0; transform: scale(var(--ridotto, .1)); transition: transform 1.5s cubic-bezier(.7, 0, .1, 1), opacity .8s; }
+[data-schermata='titolo'] .marchio { transform: translate(-.045em, calc(100dvh - var(--margine) * 1.8 - 1em - 190px)); transition: none; }
+:is([data-schermata='viaggio'], [data-schermata='mondo'], [data-schermata='sosta'], [data-schermata='dati'], [data-schermata='errore']) .marchio { opacity: 0; }
+.apertura > * { position: absolute; left: var(--margine); }
+.apertura .motto { bottom: calc(var(--margine) * .9 + 92px); font-size: clamp(20px, 1.75vw, 31px); font-weight: 500; }
+.apertura .entra { bottom: calc(var(--margine) * .9); background: #fff; color: #000; }
+.apertura .tasti { left: calc(var(--margine) + 232px); bottom: calc(var(--margine) * .9 + 17px); font-size: 15px; }
+
+/*
+ * Carota: la storia della Terra in scala, da oggi (in alto) in giù. Ogni strato conosce solo le proprie età (--da, --a);
+ * la finestra di tempo inquadrata (--alto, --basso) la decide `Ui.tick`, così tutto scorre insieme.
+ */
+.carota { --alto: -70; --basso: 4600; --ora: 0; --zoom: 0; isolation: isolate; position: absolute; right: var(--margine); top: 0; bottom: 0; width: var(--carota); opacity: 0; visibility: hidden; transition: opacity .6s, visibility 0s .6s; }
+[data-schermata='menu'] .carota, [data-schermata='ritorno'] .carota { opacity: 1; visibility: visible; transition: opacity 1.4s; }
+.strato, .suddivisione, .capitolo, .fanerozoico, .segno { position: absolute; top: calc((var(--a) - var(--alto)) / (var(--basso) - var(--alto)) * 100%); }
+.strato, .suddivisione, .capitolo, .fanerozoico { height: calc((var(--da) - var(--a)) / (var(--basso) - var(--alto)) * 100%); }
+.strato { left: 0; width: 100%; display: block; border-left: 7px solid var(--eone); }
+.roccia { position: absolute; inset: 0; background: center top / 100% auto; filter: brightness(.58) saturate(.75); transition: filter .4s; }
+/* Luce radente: la carota è un cilindro. */
+.roccia::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgb(0 0 0 / .78), rgb(0 0 0 / .1) 26%, rgb(255 255 255 / .1) 40%, rgb(0 0 0 / .06) 58%, rgb(0 0 0 / .82)); box-shadow: inset 0 2px 3px rgb(0 0 0 / calc(.25 + var(--zoom) * .45)); }
+.strato.scelto .roccia, .strato:hover .roccia { filter: none; }
+.strato-nome, .suddivisione span, .fanerozoico { white-space: nowrap; text-align: right; text-shadow: 0 1px 10px rgb(0 0 0 / .85), 0 0 3px rgb(0 0 0 / .5); font-variant-numeric: tabular-nums; }
+.strato-nome { position: absolute; right: calc(100% + 31px); font-weight: 600; line-height: 1.25; opacity: .82; transition: opacity .3s; }
+.strato-nome small, .fanerozoico small { font-size: 14px; font-weight: 400; }
+.eone-strato .strato-nome { top: 12px; display: flex; flex-direction: column-reverse; }
+.periodo .strato-nome { top: 50%; translate: 0 -50%; opacity: calc(var(--zoom) * .7); }
+.periodo .strato-nome small { opacity: 0; margin-right: 12px; transition: opacity .25s; }
+.periodo:is(.scelto, :hover) .strato-nome small { opacity: .85; }
+.periodo:nth-of-type(15) .strato-nome { top: 0; translate: 0 -92%; }
+.strato:is(.scelto, :hover) .strato-nome { opacity: 1; }
+.periodo:is(.scelto, :hover) .strato-nome { opacity: var(--zoom); }
+.diviso.scelto small { visibility: hidden; }
+/* Dei nomi sovrapposti si può premere solo quello che si vede. */
+.carota:not(.vicino) .periodo .strato-nome, .vicino .fanerozoico { visibility: hidden; }
+.strato:focus-visible { z-index: 1; }
+.fanerozoico { right: calc(100% + 24px); opacity: calc((1 - var(--zoom)) * .82); display: flex; flex-direction: column-reverse; justify-content: flex-end; padding-top: 6px; font-weight: 600; line-height: 1.25; }
+.fanerozoico:hover { opacity: calc(1 - var(--zoom)); }
+.suddivisione { right: 100%; width: 12px; border-top: 1px solid rgb(255 255 255 / .55); opacity: 0; pointer-events: none; transition: opacity .4s; }
+.suddivisione span { position: absolute; right: 24px; bottom: 5px; font-size: 14px; opacity: .75; }
+[data-scelto='archeano'] [data-di='archeano'], [data-scelto='proterozoico'] [data-di='proterozoico'] { opacity: calc(1 - var(--zoom)); }
+.capitoli { position: absolute; left: 100%; top: 0; bottom: 0; width: var(--margine); overflow: hidden; font-size: 14px; font-weight: 550; }
+.capitolo { left: 9px; border-left: 3px solid var(--eone); padding-left: 5px; display: grid; place-items: center; overflow: hidden; }
+.capitolo span { writing-mode: vertical-rl; opacity: .8; }
+.capitolo:not(:first-child) { opacity: calc(.25 + var(--zoom) * .75); }
+.capitolo:not(:first-child) span { opacity: calc(var(--zoom) * .8); }
+/* La lastrina che scorre lungo la carota: l'età della Terra che si sta guardando. */
+.segno { --a: var(--ora); z-index: 2; left: 50%; min-width: calc(100% + 16px); translate: -50% -50%; padding: 3px 8px; background: #fff; color: #000; text-align: center; font-weight: 700; font-size: 15px; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+
+/* Menu */
+.scelta { position: absolute; left: var(--margine); bottom: calc(var(--margine) * .8); width: min(64vw, 1100px); }
+/* Il nome scorre dentro questa finestra; i margini lasciano spazio alla sua ombra. */
+.finestra { overflow: hidden; margin: -30px -40px -22px; padding: 30px 40px; width: max-content; }
+.eone { font-size: clamp(60px, 8.4vw, 164px); line-height: 1; font-weight: 760; letter-spacing: -.025em; margin-left: -.045em; white-space: nowrap; text-shadow: 0 0 26px rgb(0 0 0 / .5); }
+.quando { margin-top: 16px; font-size: clamp(19px, 1.5vw, 26px); }
+.quando strong, .scena strong { font-weight: 680; }
+.intro { max-width: 46ch; font-size: clamp(17px, 1.15vw, 20px); text-wrap: pretty; color: rgb(255 255 255 / .92); }
+.quando + .intro { margin-top: 8px; }
+.azioni { display: flex; align-items: center; gap: 24px; margin-top: 30px; }
+.entra { padding: 15px 30px 16px; background: var(--eone); color: var(--inchiostro, #fff); font-weight: 700; font-size: 21px; transition: background-color .5s, transform .15s; }
+.entra:hover { background: #fff; color: #000; }
+.entra:active { transform: translateY(2px); }
+.entra[aria-disabled='true'] { background: rgb(0 0 0 / .35); color: rgb(255 255 255 / .8); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .32); font-weight: 550; cursor: default; }
+.scena strong, .scena span { display: block; line-height: 1.35; }
+.scena span { font-size: 15.5px; color: rgb(255 255 255 / .82); }
+.servizio { display: flex; align-items: center; gap: 28px; margin-top: 30px; font-size: 15px; }
+.testo { font-weight: 550; padding: 4px 0; border-bottom: 2px solid rgb(255 255 255 / .35); }
+.testo:hover { border-color: #fff; }
+.licenza { position: absolute; left: var(--margine); bottom: 7px; font-size: 13px; color: rgb(255 255 255 / .75); }
+.licenza a { color: #fff; font-weight: 550; }
+
+/* Tasti: si vedono solo quelli del dispositivo in uso. */
+kbd { display: inline-block; min-width: 27px; padding: 1px 7px 2px; margin-right: 4px; border: 1.5px solid rgb(255 255 255 / .55); border-radius: 5px; font: inherit; font-size: 14px; font-weight: 600; text-align: center; }
+.solo-gamepad, [data-comandi='gamepad'] .solo-tastiera { display: none; }
+[data-comandi='gamepad'] .solo-gamepad { display: inline; }
+#ui:not(.immerso) .solo-mare, #ui.immerso .solo-terra { display: none; }
+[data-comandi='gamepad'] kbd { border-radius: 14px; }
+.cosa { margin: 0 22px 0 6px; }
+.menu .tasti { display: flex; color: rgb(255 255 255 / .82); }
+.menu .cosa { margin-right: 16px; }
+
+/* Le grandi cifre: gli anni che si riavvolgono, poi la quota che scende. */
+.conto { position: absolute; left: var(--margine); bottom: calc(var(--margine) * .9); }
+/* Il conto degli anni aspetta che il titolo gli lasci il posto. */
+.ritorno .conto { animation: compare .8s 1.05s backwards; }
+@keyframes compare { from { opacity: 0; } }
+.cifra { font-size: clamp(100px, 17.5vw, 340px); line-height: .82; font-weight: 780; font-stretch: 88%; letter-spacing: -.035em; margin-left: -.05em; font-variant-numeric: tabular-nums; }
+.unita { margin-top: 26px; font-size: clamp(21px, 2vw, 36px); font-weight: 600; }
+.tappa, .fase { margin-top: 6px; font-size: clamp(18px, 1.4vw, 24px); color: rgb(255 255 255 / .82); }
+.salta { margin-top: 26px; font-size: 16px; }
+.meta { position: absolute; right: var(--margine); bottom: calc(var(--margine) * .9); width: min(40ch, 34vw); font-size: clamp(19px, 1.5vw, 26px); text-shadow: 0 1px 12px rgb(0 0 0 / .7); }
+.meta strong { font-weight: 680; }
+.meta .intro { margin-top: 8px; }
+
+/* Nel mondo: quasi niente. */
+.cartello { position: absolute; left: var(--margine); bottom: var(--margine); font-size: clamp(18px, 1.4vw, 24px); line-height: 1.4; text-shadow: 0 1px 14px rgb(0 0 0 / .75), 0 0 3px rgb(0 0 0 / .5); opacity: 0; transition: opacity 1.4s; }
+.cartello-eone { font-size: clamp(54px, 6.4vw, 124px); line-height: 1; font-weight: 740; letter-spacing: -.025em; margin: 0 0 12px -.04em; }
+
+/*
+ * Il visore. Ogni lastra porta sul bordo sinistro la scala graduata di un carotaggio, nel colore ufficiale dell'epoca:
+ * è lo stesso strumento con cui nel menu si legge il tempo. Il corpo del testo cresce con lo schermo, mai sotto i 18 px.
+ */
+#ui { --testo: clamp(18px, min(1.36vw, 2.45vh), 27px); }
+.telaio { --smusso: 26px; position: relative; color: #fff; background: rgb(0 0 0 / .76); backdrop-filter: blur(9px); border: 1.5px solid rgb(255 255 255 / .45); border-left: 0; border-radius: 0 var(--smusso) 0 var(--smusso); corner-shape: bevel; }
+.telaio::before { content: ''; position: absolute; left: 0; top: -1.5px; bottom: var(--smusso); width: 21px; pointer-events: none; background: linear-gradient(var(--eone) 0 0) left / 7px 100% no-repeat, repeating-linear-gradient(to bottom, rgb(255 255 255 / .8) 0 1.5px, transparent 1.5px 60px) 7px 0 / 14px 100% no-repeat, repeating-linear-gradient(to bottom, rgb(255 255 255 / .45) 0 1.5px, transparent 1.5px 12px) 7px 0 / 7px 100% no-repeat; }
+kbd { background: rgb(0 0 0 / .4); }
+.visibile { opacity: 1; }
+
+/* Il punto: bianco con un alone scuro, si legge sulla neve come sulla lava. */
+.punto { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; will-change: transform; }
+.punto.visibile { opacity: 1; }
+.punto.nascosto { opacity: 0; }
+.mira { position: absolute; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgb(0 0 0 / .5), 0 0 16px rgb(255 255 255 / .75); }
+.mira::before, .mira::after { content: ''; position: absolute; inset: -11px; border: 2px solid #fff; border-radius: 50%; filter: drop-shadow(0 0 1.5px rgb(0 0 0 / .85)); }
+/* Quattro archi: un reticolo che si stringe sulla cosa trovata. */
+.mira::before { mask: conic-gradient(from 20deg, #000 50deg, transparent 0 90deg, #000 0 140deg, transparent 0 180deg, #000 0 230deg, transparent 0 270deg, #000 0 320deg, transparent 0); }
+.mira::after { opacity: 0; }
+.punto.visibile .mira::before { animation: aggancia .45s cubic-bezier(.2, .8, .2, 1); }
+.punto.visibile:not(.letto) .mira::after { animation: eco 2.8s .5s ease-out infinite; }
+@keyframes aggancia { from { transform: scale(3.2) rotate(-100deg); opacity: 0; } }
+@keyframes eco { from { transform: none; opacity: .8; } 55%, to { transform: scale(2.1); opacity: 0; } }
+.invito { position: absolute; left: 32px; top: 0; translate: 0 -50%; display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: var(--testo); font-weight: 650; text-shadow: 0 0 4px rgb(0 0 0 / .9), 0 1px 14px rgb(0 0 0 / .8); opacity: 0; transition: opacity .2s; }
+.punto.visibile .invito { opacity: 1; animation: compare .35s .3s backwards; }
+.punto.letto .invito { opacity: 0; animation: none; }
+.invito .cosa { display: none; }
+.invito kbd { margin: 0; text-shadow: none; background: rgb(0 0 0 / .62); }
+
+/* Quanti punti si sono letti in quest'epoca: lo stesso segno del punto, in piccolo e in disparte. */
+.letture { position: absolute; right: 28px; top: 24px; display: flex; align-items: center; gap: 11px; font-size: calc(var(--testo) * .88); line-height: 1.35; font-weight: 550; font-variant-numeric: tabular-nums; text-shadow: 0 0 3px rgb(0 0 0 / .8), 0 1px 12px rgb(0 0 0 / .7); opacity: .6; transition: opacity .25s; }
+.letture.coperto { opacity: 0; }
+.letture::before { content: ''; width: 5px; height: 5px; margin: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3.5px rgb(0 0 0 / .35), 0 0 0 5px #fff; }
+
+/*
+ * La bussola: mezzo orizzonte su una striscia che sfuma ai lati, con le tacche delle lastre e lo stesso segno del conto.
+ * `Visor.steer` posa lettere, tacche e segni in centesimi della sua larghezza. Una punta sopra il segno vuol dire: alza gli occhi.
+ */
+.bussola { position: absolute; left: 50%; top: 18px; width: clamp(250px, 27vw, 480px); height: calc(32px + var(--testo) * 1.05); margin-left: calc(clamp(250px, 27vw, 480px) / -2); container-type: inline-size; opacity: 0; transition: opacity .25s; mask: linear-gradient(to right, transparent, #000 22% 78%, transparent); }
+.bussola.visibile { opacity: 1; transition-duration: .8s; }
+.bussola.visibile.coperto { opacity: 0; transition-duration: .25s; }
+.bussola > * { position: absolute; left: 0; }
+/* Il centro: sotto le lettere, così nulla di ciò che scorre lo copre. */
+.bussola::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 2px; height: 7px; margin-left: -1px; background: #fff; box-shadow: 0 0 3px rgb(0 0 0 / .8); opacity: .8; }
+.bussola b { top: 23px; font-size: calc(var(--testo) * .78); line-height: 1.3; font-weight: 600; text-shadow: 0 0 3px rgb(0 0 0 / .8), 0 1px 10px rgb(0 0 0 / .7); opacity: .6; }
+.tacca { top: calc(23px + var(--testo) * .35); width: 1.5px; height: calc(var(--testo) * .32); background: #fff; box-shadow: 0 0 3px rgb(0 0 0 / .7); opacity: .4; }
+.segnale { z-index: 1; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3.5px rgb(0 0 0 / .35), 0 0 0 5px #fff, 0 0 7px 5px rgb(0 0 0 / .45); opacity: .9; transition: opacity .4s; }
+.segnale.letto { z-index: 0; opacity: .35; }
+/* La meta della guida. */
+.segnale.guidato { z-index: 2; opacity: 1; box-shadow: 0 0 0 4px rgb(0 0 0 / .55), 0 0 0 7px #fff, 0 0 9px 8px rgb(0 0 0 / .5); }
+.segnale.alto::before { content: ''; position: absolute; left: 50%; top: -9px; width: 6px; height: 6px; translate: -50%; rotate: 45deg; border: solid #fff; border-width: 1.5px 0 0 1.5px; }
+
+.filo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; fill: none; stroke: #fff; stroke-width: 2; filter: drop-shadow(0 0 1.5px rgb(0 0 0 / .8)); }
+.filo.visibile { opacity: .9; transition: opacity .2s .18s; }
+
+/* La scheda si apre dal punto: prima una riga, poi l'altezza, infine il testo. */
+.lettura { position: absolute; width: min(35em, 50vw - 112px); font-size: var(--testo); visibility: hidden; }
+.lettura.aperta { visibility: visible; animation: apre .46s cubic-bezier(.3, .8, .2, 1); }
+.lettura.chiude { visibility: visible; animation: rientra .28s cubic-bezier(.6, 0, .7, .3) forwards; }
+@keyframes apre { from { transform: translate(var(--dx), var(--dy)) scale(.02, .012); } 48% { transform: translate(0, 0) scale(1, .012); } to { transform: none; } }
+@keyframes rientra { 45% { transform: translate(0, 0) scale(1, .012); } to { transform: translate(var(--dx), var(--dy)) scale(.02, .012); } }
+.lettura .corpo { padding: 1.35em 1.6em 1.15em 2.35em; max-height: calc(100dvh - 56px); overflow: hidden; }
+.lettura.aperta .corpo { animation: compare .3s .34s backwards; }
+.lettura.chiude .corpo { opacity: 0; }
+.lettura h2 { font-size: 1.62em; line-height: 1.12; font-weight: 730; font-stretch: 112%; letter-spacing: -.012em; text-wrap: balance; }
+.dove { margin-top: .3em; font-weight: 550; color: rgb(255 255 255 / .8); font-variant-numeric: tabular-nums; min-height: 1.5em; }
+.testo-lettura { margin-top: .75em; line-height: 1.48; text-wrap: pretty; }
+.misure { display: grid; gap: .5em; margin-top: 1em; padding-top: .9em; border-top: 1.5px solid rgb(255 255 255 / .28); }
+.misure > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 1.2em; }
+.misure dt::first-letter { text-transform: uppercase; }
+.misure dt { line-height: 1.3; color: rgb(255 255 255 / .86); }
+.misure dd { font-size: 1.3em; line-height: 1.2; font-weight: 700; font-stretch: 108%; text-align: right; text-wrap: balance; font-variant-numeric: tabular-nums; }
+.lettura footer { display: flex; justify-content: space-between; align-items: baseline; gap: 1.5em; margin-top: 1.15em; font-size: .9em; }
+.lettura footer .cosa { margin: 0 0 0 4px; }
+.fonte { color: rgb(255 255 255 / .75); }
+
+/* La legenda, quando si sta fermi. */
+.legenda { --smusso: 16px; position: absolute; left: 50%; bottom: 26px; translate: -50%; display: grid; grid-template-columns: repeat(4, auto); gap: 9px 26px; width: max-content; max-width: calc(100vw - 40px); padding: 14px 26px 15px 36px; font-size: calc(var(--testo) * .92); line-height: 1.35; white-space: nowrap; opacity: 0; transition: opacity .35s; }
+.legenda p { display: flex; align-items: center; }
+.legenda .cosa { margin: 0 0 0 5px; }
+.legenda.visibile { opacity: 1; transition-duration: .8s; }
+/* Il cartello d'ingresso ha la precedenza sulla legenda, ma la cede a chi ha già aperto una scheda. */
+.cartello.visibile ~ .legenda { opacity: 0; }
+.cartello:has(~ .lettura.aperta) { opacity: 0; transition-duration: .25s; }
+.avviso { --smusso: 16px; position: absolute; left: 50%; top: calc(40px + var(--testo) * 1.8); translate: -50%; padding: 13px 28px 14px 36px; font-size: var(--testo); opacity: 0; transition: opacity .4s; }
+.avviso.visibile { opacity: 1; }
+/* Passando una soglia del tempo: in basso a sinistra, dove all'arrivo c'era il nome dell'epoca. */
+.soglia { position: absolute; left: 28px; bottom: 28px; width: min(31em, 46vw); padding: 1.05em 1.5em 1.15em 2.35em; font-size: var(--testo); opacity: 0; transition: opacity .7s; }
+.soglia.visibile { opacity: 1; }
+.lettura.aperta ~ .soglia { opacity: 0; transition-duration: .25s; }
+.legenda:has(~ .soglia.visibile) { opacity: 0; }
+.soglia-eta { font-weight: 550; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .86); }
+.soglia-eta b { display: inline-block; font-size: 2.5em; line-height: 1; font-weight: 740; font-stretch: 112%; letter-spacing: -.02em; color: #fff; }
+.soglia h2 { margin-top: .45em; font-size: 1.2em; line-height: 1.2; font-weight: 700; text-wrap: balance; }
+.soglia h2 + p { margin-top: .35em; line-height: 1.45; text-wrap: pretty; }
+
+/*
+ * La raggiera, finché si tiene premuto: qui il mondo si sfoca, perché si guarda solo la scelta e dura un attimo.
+ * Il quadrante è la stessa scala graduata delle lastre, chiusa in cerchio.
+ */
+.raggiera { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .34); backdrop-filter: blur(16px); opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
+.raggiera.visibile { opacity: 1; visibility: visible; transition: opacity .16s; }
+.quadrante { position: relative; width: min(66vh, 46vw); aspect-ratio: 1; transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+.raggiera:not(.visibile) .quadrante { transform: scale(.94); }
+.quadrante svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.raggiera-scala { fill: none; stroke: rgb(255 255 255 / .42); stroke-width: 1.2; }
+.spicchio-fondo { fill: rgb(0 0 0 / .62); stroke: rgb(255 255 255 / .5); stroke-width: 1.2; transition: fill .12s; }
+.spicchio-segno { fill: none; stroke: #fff; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke .12s; }
+.spicchio.puntato .spicchio-fondo { fill: #fff; stroke: #fff; }
+.spicchio.puntato .spicchio-segno { stroke: #000; }
+.raggiera-testo { position: absolute; inset: 21%; display: grid; align-content: center; justify-items: center; gap: .35em; font-size: var(--testo); line-height: 1.35; text-align: center; text-wrap: balance; }
+.raggiera-nome { font-size: 1.45em; line-height: 1.12; font-weight: 730; font-stretch: 112%; letter-spacing: -.012em; }
+.raggiera-nome:empty { display: none; }
+.raggiera-nota { color: rgb(255 255 255 / .86); }
+.raggiera kbd { margin: 0; }
+
+/* Menu e pannelli: il mondo dietro resta nitido, perché continua a muoversi. */
+.pannello { display: grid; place-items: center start; padding-left: var(--margine); background: linear-gradient(to right, rgb(0 0 0 / .45), transparent 62%); }
+.pannello.lato { place-items: stretch end; padding: 26px; background: linear-gradient(to left, rgb(0 0 0 / .45), transparent 62%); }
+.foglio { width: min(36em, 100vw - 2 * var(--margine)); font-size: var(--testo); transform-origin: 0 50%; animation: scorre .38s cubic-bezier(.3, .8, .2, 1); }
+.foglio .corpo { max-height: calc(100dvh - 52px); overflow-y: auto; padding: 1.7em 2em 1.6em 2.5em; scrollbar-width: thin; outline: 0; animation: compare .3s .2s backwards; }
+[data-schermata='sosta'] .foglio { width: min(28em, 100vw - 2 * var(--margine)); }
+.lato .foglio { width: min(35em, 54vw); height: calc(100dvh - 52px); transform-origin: 100% 50%; }
+.lato .corpo { height: 100%; }
+@keyframes scorre { from { transform: scale(1, .012); } }
+.titolo { font-size: 1.85em; line-height: 1.1; font-weight: 730; font-stretch: 112%; letter-spacing: -.015em; margin-bottom: .75em; text-wrap: balance; }
+.titolo:has(+ .momento) { margin-bottom: .15em; }
+.momento { margin-bottom: 1.1em; color: rgb(255 255 255 / .85); }
+.voce { display: block; width: 100%; margin-left: -.6em; padding: .36em .6em .42em; font-size: 1.28em; line-height: 1.3; font-weight: 620; border-radius: 0 12px 0 0; corner-shape: bevel; }
+.voce:hover { background: rgb(255 255 255 / .16); }
+.voce:focus-visible, [data-comandi='gamepad'] .voce:focus { outline: 0; background: #fff; color: #000; }
+.pannello .tasti { margin-top: 1.5em; padding-top: 1.15em; border-top: 1.5px solid rgb(255 255 255 / .28); display: grid; grid-template-columns: repeat(2, auto); justify-content: space-between; gap: .55em 1.6em; font-size: .92em; }
+.pannello .tasti p { display: flex; align-items: center; white-space: nowrap; }
+.pannello .cosa { margin: 0 0 0 6px; }
+.foglio kbd, .legenda kbd, .lettura kbd, .invito kbd { font-size: max(.88em, 16px); min-width: 1.9em; }
+.foglio .intro { font-size: 1em; }
+.riga { display: grid; grid-template-columns: 1fr minmax(120px, 11em) 3.4em; align-items: center; gap: 1em; min-height: 2.7em; font-weight: 550; }
+.riga .testo { justify-self: start; }
+.riga output { font-weight: 400; font-variant-numeric: tabular-nums; }
+input[type='range'] { accent-color: #fff; width: 100%; height: 26px; cursor: pointer; }
+input[type='checkbox'] { accent-color: #fff; width: 24px; height: 24px; cursor: pointer; }
+.nota { margin: .8em 0 1em; font-size: .92em; color: rgb(255 255 255 / .82); }
+.lato dl > div { display: grid; grid-template-columns: 9.6em 1fr; gap: 1em; padding: .62em 0; border-top: 1.5px solid rgb(255 255 255 / .22); }
+.lato dd strong { display: block; font-weight: 700; font-size: 1.16em; line-height: 1.3; }
+.lato dd span { font-size: .92em; color: rgb(255 255 255 / .82); }
+.lato h3 { margin: 1.5em 0 .3em; font-weight: 700; font-size: 1.1em; }
+.lato ul { list-style: none; font-size: .92em; color: rgb(255 255 255 / .86); }
+.lato li { margin-bottom: .25em; }
+.lato .voce { margin-top: 1em; }
+
+/* Nelle finestre strette la riga dei comandi del menu resta su una riga sola. */
+@media (max-width: 1160px) { .menu .tasti p:last-child .solo-tastiera kbd + kbd { display: none; } }
+@media (max-height: 760px) { .menu .tasti, .suddivisione { display: none; } .eone { font-size: clamp(52px, 8vw, 110px); } .strato-nome { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .quadrante { transition: none; } .raggiera:not(.visibile) .quadrante { transform: none; } .marchio, [data-schermata='viaggio'] .approdo.visibile { transition: opacity .6s; animation: none; } .ritorno .conto, .foglio, .foglio .corpo, .lettura.aperta, .lettura.aperta .corpo, .punto.visibile .mira::before, .punto.visibile:not(.letto) .mira::after { animation: none; } .lettura.chiude { visibility: hidden; animation: none; } }
+
+.ruota { display: none; position: fixed; inset: 0; z-index: 10; place-content: center; padding: 32px; background: #000; text-align: center; font-size: 22px; }
+@media (orientation: portrait) and (pointer: coarse) { .ruota { display: grid; } }
