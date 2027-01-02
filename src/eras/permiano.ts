@@ -4,7 +4,7 @@ import type { EraDef, Site } from './types';
 
 const M = (s: Site, c: 0 | 1 | 2 | 3) => s.field.maskAt(s.x, s.z, c);
 const land = (s: Site) => s.h > 0.2 && s.slope < 0.7;
-/** Da che parte del fiume si è: di qua il Texas, di là il Karoo, e oltre la soglia il Karoo un milione di anni dopo. */
+/** Da che parte del fiume si è: di qua il Texas, di là il Karoo, e oltre la seconda soglia il Karoo un milione di anni dopo. */
 const texas = (z: number) => z > 62, karoo = (z: number) => z < 56 && z > LAST_WOOD, after = (z: number) => z < LAST_WOOD - 4;
 /** Oltre il cammino gli alberi servono solo a chi guarda da lontano. */
 const edge = (s: Site) => (Math.hypot(s.x, s.z) < 300 ? 1 : 0.3);
@@ -48,7 +48,7 @@ export const permiano: EraDef = {
         text: 'Il rosso è ruggine: ferro che si ossida in un suolo asciutto per buona parte dell’anno. È fango portato dalle piene su una pianura bassa, vicino all’equatore di allora. Queste rocce affiorano ancora oggi fra Texas e Oklahoma, e sono fra i posti migliori al mondo per gli animali di terra di quest’età.' },
       { title: 'Una vela contro il sole?', place: { sky: [-58, 36], r: 1.5 }, source: 'Tomkins et al. 2010', data: [{ label: 'specie più grandi', value: 'vela molto più grande' }],
         text: 'La vela di Dimetrodon si scalda in fretta al sole, e a lungo è sembrato il suo scopo. Ma passando alle specie più grandi cresce molto più del corpo, più di quanto serva per scaldarsi. Lo stesso succede a corna e palchi vistosi: forse serviva soprattutto a farsi guardare.' },
-      { title: 'Venti milioni di anni in un guado', place: { on: (h) => h.face === 'mare' && Math.abs(h.z - fordZ(h.x)) < 16, reach: 34 }, source: 'Scotese & Wright 2018', data: [{ label: 'da questa parte', value: 'Texas, ≈ 275 Ma' }, { label: 'dall’altra', value: 'Karoo, ≈ 255 Ma' }, { label: 'latitudine del Karoo', value: '≈ 50° sud' }],
+      { title: 'Venti milioni di anni in un guado', place: { on: (h) => h.face === 'mare' && Math.abs(h.z - fordZ(h.x)) < 16, reach: 34 }, source: 'Scotese & Wright 2018', data: [{ label: 'da questa parte', value: 'Texas, ≈ 275 Ma' }, { label: 'dall’altra', value: 'Karoo, ≈ 255 – 253 Ma' }, { label: 'latitudine del Karoo', value: '≈ 50° sud' }],
         text: 'Questo fiume l’abbiamo messo noi. Su una riva c’è il Texas, vicino all’equatore; sull’altra il Karoo, in Sudafrica, più vicino al polo che ai tropici. Erano lontanissimi, ma sulla stessa terra: Pangea, un continente solo. In teoria ci si poteva arrivare a piedi.' },
       { title: 'Inostrancevia', place: { thing: 'inostrancevia', reach: 36 }, source: 'Kammerer et al. 2023', data: [KAROO, age('≈ 253 Ma'), { label: 'lunghezza', value: '≈ 3 m' }],
         text: 'Denti a sciabola, molto prima delle tigri dai denti a sciabola: i canini superano i 12 centimetri. Si conosceva solo in Russia. Nel 2023 è stato riconosciuto anche qui: spariti i grandi cacciatori del posto, era arrivato lui. Sparì a sua volta poco dopo. Se avesse il pelo non lo sappiamo.' },
@@ -87,7 +87,7 @@ export const permiano: EraDef = {
       'Conifere', 'La terra rossa', 'Dimetrodon', 'Chi dorme nel fango', 'Squali nello stagno', 'Diplocaulus', 'Eryops', 'Venti milioni di anni in un guado', 'Le foglie di Scott', 'Glossopteris', 'Pareiasaurus', 'Diictodon', 'Chi mangia chi', 'Daptocephalus', 'Inostrancevia',
       'Alberi senza foglie', 'Che cosa è successo?', 'Lo stesso fiume, asciutto', 'L’ultima pozza', 'Lystrosaurus', 'Una fine lenta',
     ],
-    licence: 'Il luogo è inventato. Mette in fila il Texas e il Karoo, che erano lontani migliaia di chilometri, e salta circa 20 milioni di anni in un guado. Gli animali del Karoo vissero fra 255 e 252 milioni di anni fa, non tutti nello stesso momento: Inostrancevia vi arriva solo verso la fine. L’effetto della soglia serve a farla sentire, non è un fenomeno reale. Il letto asciutto, gli alberi morti in piedi e la luce velata sono una ricostruzione: quanto il Karoo si sia davvero seccato si discute, e qualche pianta restava. Colori, pelle e parti molli sono ipotesi; così il lembo di Diplocaulus. Il branco di Daptocephalus è un’ipotesi e la sua taglia una stima. Felci, equiseti e tronchi caduti sono generici. Gli animali sono più fitti del normale.',
+    licence: 'Il luogo è inventato. Mette in fila il Texas e il Karoo, che erano lontani migliaia di chilometri, e salta circa 20 milioni di anni in un guado. Gli animali del Karoo vissero fra 255 e 252 milioni di anni fa, non tutti nello stesso momento: Inostrancevia vi arriva solo verso la fine. L’effetto delle due soglie, al guado e in fondo al bosco, serve a farle sentire: non è un fenomeno reale. Il letto asciutto, gli alberi morti in piedi e la luce velata sono una ricostruzione: quanto il Karoo si sia davvero seccato si discute, e qualche pianta restava. Colori, pelle e parti molli sono ipotesi; così il lembo di Diplocaulus. Il branco di Daptocephalus è un’ipotesi e la sua taglia una stima. Felci, equiseti e tronchi caduti sono generici. Gli animali sono più fitti del normale.',
     sources: ['Angielczyk 2009, Evolution: Education and Outreach 2', 'Tomkins et al. 2010, The American Naturalist 176', 'Cruickshank & Skews 1980, Proceedings of the Royal Society B 209', 'Fortuny et al. 2026, iScience', 'Pawley & Warren 2006, Journal of Paleontology 80', 'Zoehfeld et al. 2013, Geological Society of America Abstracts with Programs 45', 'Johnson 2018, Acta Geologica Polonica 68', 'Looy 2013, Paleobiology 39', 'Tabor & Montañez 2004, Sedimentology 51', 'Kammerer et al. 2023, Current Biology 33', 'Viglietti et al. 2016, Journal of African Earth Sciences 113', 'Smith 1987, Palaeogeography, Palaeoclimatology, Palaeoecology 60', 'Scheyer & Sander 2009, Journal of Evolutionary Biology 22', 'Chaloner & Kenrick 2015, The Linnean 31', 'Gulbranson et al. 2014, Journal of the Geological Society 171', 'Sues & Reisz 1998, Trends in Ecology & Evolution 13', 'Botha-Brink et al. 2016, Scientific Reports 6', 'Botha 2020, PeerJ 8', 'Smith, Botha & Viglietti 2022, Palaeogeography, Palaeoclimatology, Palaeoecology 604', 'Gastaldo et al. 2020, Nature Communications 11', 'Fielding et al. 2019, Nature Communications 10', 'Burgess & Bowring 2015, Science Advances 1', 'Burgess, Bowring & Shen 2014, PNAS 111', 'Joachimski et al. 2012, Geology 40', 'Wu et al. 2021, Nature Communications 12', 'Viglietti et al. 2021, PNAS 118', 'Stanley 2016, PNAS 113', 'Tapanila et al. 2013, Biology Letters 9', 'Glasspool & Scott 2010, Nature Geoscience 3', 'Wu et al. 2013, Nature Communications 4', 'Gough 1981, Solar Physics 74', 'Scotese & Wright 2018, PALEOMAP PaleoDEMs'],
   },
   sky: {
@@ -146,14 +146,19 @@ void propSurface(inout Surf s, vec3 scan, vec4 dA, float above, float dist, vec4
     chance: (s) => (s.h < 0.25 || s.slope > 1 ? 0 : texas(s.z) ? 0.08 : after(s.z) ? 0.14 : 0.012),
     pebbles: { models: ['namaqualand_boulder_05', 'namaqualand_boulder_03'], density: 1, size: [0.01, 0.06], chance: (s) => (s.h < 0.1 ? 0.02 : texas(s.z) ? 0.4 : after(s.z) ? 0.5 : 0.03) },
   },
-  crossing: {
-    z: LAST_WOOD, ages: [253, 252],
+  // Due salti, e in mezzo il bosco: il fiume, dove cambia anche il posto, e la fine del bosco.
+  crossings: [{
+    line: fordZ, ages: [275, 253],
+    forth: { title: 'Avanti di oltre venti milioni di anni', text: 'La pianura rossa che hai alle spalle è il Texas di circa 275 milioni di anni fa. Da questa riva sono 253 milioni di anni fa, e anche il posto è un altro: il Karoo, in Sudafrica. Dimetrodon è sparito da un pezzo. In questi boschi vivono altri parenti dei mammiferi.' },
+    back: { title: 'Indietro, nella pianura rossa', text: 'Da questa riva sono di nuovo circa 275 milioni di anni fa, in Texas. Il bosco che hai alle spalle è di oltre venti milioni di anni dopo, e cresceva molto più a sud. Qui il grande predatore è ancora Dimetrodon.' },
+  }, {
+    line: () => LAST_WOOD, ages: [253, 252],
     forth: { title: 'Avanti, dopo la grande estinzione', text: 'Hai scavalcato circa un milione di anni. In mezzo c’è la più grande estinzione che si conosca: nei mari spariscono circa quattro specie su cinque. La pianura è la stessa, e anche il fiume. Chi vedi adesso è fra i pochi rimasti.' },
     back: { title: 'Indietro, prima della fine', text: 'Qui sono di nuovo 253 milioni di anni fa. Il bosco è in piedi, il fiume scorre e gli erbivori sono ovunque. All’estinzione manca circa un milione di anni.' },
     light: { sun: [0.66, 0.56, 0.42], sky: [1.12, 0.92, 0.7], post: {
       exposure: 0.42, adapt: 1.2, heat: 0.12, fog: { density: 0.0017, falloff: 0.006, base: 0, g: 0.72, mist: 0.002, sky: 1 },
       grade: { slope: [1.05, 0.99, 0.9], power: [1.08, 1.08, 1.1], saturation: 0.94, bloom: 0.1, vignette: 0.46 } } },
-  },
+  }],
   // Alberi a grandezza vera; il fusto ferma chi cammina, la chioma fa ombra.
   stands: [
     { species: 'walchia', count: 9000, size: [5, 15], shapes: 4, gap: 5.2, bias: 0.34, solid: { r: 0.024, top: 1 }, chance: (s) => (land(s) && texas(s.z) ? 0.6 * M(s, 1) * edge(s) : 0) },

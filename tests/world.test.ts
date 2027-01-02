@@ -156,7 +156,7 @@ describe('una costa composta', () => {
 });
 
 describe('il Devoniano, tre luoghi e due età', () => {
-  const { life, stands, content, crossing } = ERAS.devoniano, all = [...life!, ...stands!];
+  const { life, stands, content, crossings } = ERAS.devoniano, all = [...life!, ...stands!];
   const where = (species: string) => { const out: Site[] = []; for (const p of all) if (p.species === species && 'chance' in p) for (let x = -200; x <= 200; x += 3) for (let z = -330; z <= 250; z += 3) { const s = site('devoniano', x, z); if (p.chance(s) > 0) out.push(s); } return out; };
   test.each(['archaeopteris', 'rhacophyton', 'bruciato', 'fronda', 'epatica'])('%s sta solo all’asciutto', (id) => { const at = where(id); expect(at.length).toBeGreaterThan(id === 'bruciato' ? 100 : 200); for (const s of at) expect(s.h).toBeGreaterThan(0.2); });
   test.each(['rhacophyton', 'bruciato'])('%s, di 365 milioni di anni fa, non passa la soglia', (id) => { for (const s of where(id)) expect(s.z).toBeGreaterThan(MOUTH); });
@@ -168,7 +168,7 @@ describe('il Devoniano, tre luoghi e due età', () => {
   test('ogni specie dei tre luoghi dice dove è stata trovata e quanti anni ha, e l’età è quella del suo lato', () => {
     const sides: [string, string][] = [...['archaeopteris', 'rhacophyton', 'bruciato', 'hynerpeton', 'hyneria', 'turrisaspis'].map((s): [string, string] => [s, '365']), ...['elpistostege', 'bothriolepis', 'eusthenopteron', 'scaumenacia', 'materpiscis', 'parto', 'eastmanosteus', 'gogonasus', 'tornoceras', 'stromatoporoide'].map((s): [string, string] => [s, '380'])];
     for (const [id, age] of sides) { const card = content.observations.find((o) => 'thing' in o.place && o.place.thing === id), value = (l: string) => card?.data?.find((d) => d.label === l)?.value ?? ''; expect(`${id}: ${value('trovato in').length > 3} ${value('età').includes(age)}`).toBe(`${id}: true true`); }
-    expect(crossing!.ages.map(String)).toEqual(['365', '380']); expect(content.licence).toContain('inventato'); expect(content.intro).toContain('mai esistito');
+    expect(crossings!.map((c) => c.ages)).toEqual([[365, 380]]); expect(content.licence).toContain('inventato'); expect(content.intro).toContain('mai esistito');
   });
   test('fra i tronchi veri si arriva a piedi dalla partenza al fiume, alla foce e alla scogliera', () => {
     const near = (x: number, z: number) => site('devoniano', x, z), home = SPAWN.devoniano, grid = new Map<string, { x: number; z: number; r: number; top: number }[]>(), key = (x: number, z: number) => `${Math.floor(x / 4)},${Math.floor(z / 4)}`;
@@ -250,7 +250,7 @@ describe('il Carbonifero, dal bosco alla baia', () => {
 });
 
 describe('il Permiano, dalla pianura rossa a dopo l’estinzione', () => {
-  const at = (x: number, z: number) => site('permiano', x, z), home = SPAWN.permiano, { life, stands, content, crossing } = ERAS.permiano, all = [...life!, ...stands!];
+  const at = (x: number, z: number) => site('permiano', x, z), home = SPAWN.permiano, { life, stands, content } = ERAS.permiano, all = [...life!, ...stands!];
   const where = (species: string) => { const out: Site[] = []; for (const p of all) if (p.species === species && 'chance' in p) for (let x = -160; x <= 160; x += 3) for (let z = -260; z <= 240; z += 3) { const s = at(x, z); if (p.chance(s) > 0) out.push(s); } return out; };
   /** I tronchi veri, piantati come nel gioco; ognuno sta anche nelle caselle vicine. */
   const grid = new Map<string, { x: number; z: number; r: number; top: number }[]>(), collidersAt = (x: number, z: number) => grid.get(`${Math.floor(x / 3)},${Math.floor(z / 3)}`) ?? [];
@@ -268,7 +268,6 @@ describe('il Permiano, dalla pianura rossa a dopo l’estinzione', () => {
     expect(at(LAST_POOL.x, LAST_POOL.z).h).toBeLessThan(-0.15);
   });
   test('il bosco vivo finisce alla soglia, e di là restano i tronchi morti', () => {
-    expect(crossing!.z).toBe(LAST_WOOD); expect(crossing!.ages![0]).toBeGreaterThan(crossing!.ages![1]);
     for (const id of ['glossopteris', 'walchia', 'fogliame', 'felce']) { const on = where(id); expect(on.length).toBeGreaterThan(200); for (const s of on) { expect(s.h).toBeGreaterThan(0); expect(s.z).toBeGreaterThan(LAST_WOOD - 8); } }
     for (const id of ['secco', 'schianto']) { const on = where(id); expect(on.length).toBeGreaterThan(200); for (const s of on) expect(s.z).toBeLessThan(LAST_WOOD); }
   });

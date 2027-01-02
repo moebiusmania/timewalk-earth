@@ -192,9 +192,9 @@ export class World {
 
   /** Passando una soglia del tempo: `warp` 0–1, `flow` il verso. `calm`, per chi ha chiesto meno movimento, lascia solo la tinta. */
   cross(warp: number, flow: number, calm: boolean, dt: number) { const w = this.pipe.warp; w.set(calm ? 0 : warp, w.y + flow * dt * 11, 0.5 * warp, flow); }
-  /** Quanto si è oltre la soglia, 0–1: dove di là la luce è un'altra, sole, cielo e foschia la seguono. */
-  set beyond(k: number) {
-    const light = this.era.crossing?.light;
+  /** Quante soglie si hanno alle spalle, anche a metà di una: dove di là la luce è un'altra, sole, cielo e foschia la seguono. */
+  set beyond(n: number) {
+    const i = this.era.crossings?.findIndex((c) => c.light) ?? -1, light = this.era.crossings?.[i]?.light, k = Math.max(0, Math.min(1, n - i));
     if (!light || k === this.past) return;
     this.daylight ??= { sun: this.sky.sunColor.clone(), sky: this.sky.sh.map((v) => v.clone()) };
     const to = (v: THREE.Vector3, from: THREE.Vector3, f: readonly number[]) => v.set(from.x * (1 + (f[0]! - 1) * k), from.y * (1 + (f[1]! - 1) * k), from.z * (1 + (f[2]! - 1) * k));

@@ -144,11 +144,11 @@ void propSurface(inout Surf s, vec3 scan, vec4 dA, float above, float dist, vec4
     chance: (s) => (s.slope > 1.2 ? 0 : reef(s) ? 0.02 + 0.5 * M(s, 3) : s.h > 0.2 ? 0.006 : 0),
     pebbles: { models: ['namaqualand_boulder_05', 'namaqualand_boulder_03'], density: 0.8, size: [0.015, 0.09], chance: (s) => (reef(s) ? 0.06 + 0.5 * M(s, 3) : s.h < 0.15 ? 0.02 : 0.02) },
   },
-  crossing: {
-    z: MOUTH, ages: [365, 380],
+  crossings: [{
+    line: () => MOUTH, ages: [365, 380],
     back: { title: 'Indietro di quindici milioni di anni', text: 'Alle tue spalle il fiume scorre 365 milioni di anni fa. Il mare che hai davanti è di 380 milioni di anni fa. In mezzo c’è una delle grandi estinzioni della storia, 372 milioni di anni fa: chi nuota da questa parte non l’ha ancora incontrata.' },
     forth: { title: 'Avanti, oltre l’estinzione', text: 'Risalendo il fiume torni a 365 milioni di anni fa. Hai scavalcato l’estinzione di 372 milioni di anni fa: le scogliere di spugne e coralli sono crollate, e i pesci corazzati di questo fiume sono fra gli ultimi.' },
-  },
+  }],
   // Alberi a grandezza vera; il fusto ferma chi cammina, la chioma fa ombra.
   stands: [
     { species: 'archaeopteris', count: 16000, size: [11, 23], shapes: 4, gap: 4.6, bias: 0.3, solid: { r: 0.027, top: 1 }, chance: (s) => (land(s) && s.h > 0.45 ? M(s, 1) * 0.9 * edge(s) : 0) },

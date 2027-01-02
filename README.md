@@ -18,7 +18,7 @@ Il menu copre l'intera linea del tempo: tre eoni precambriani e i dodici periodi
 | Carbonifero (358,9–298,9 Ma) | Tre luoghi veri in un posto inventato: da una foresta di palude, con rettili nei ceppi cavi e un artropode lungo due metri e mezzo, si passa a una radura con un lago dove volano insetti larghi 70 cm, poi a una baia in cui il mare ha annegato il bosco | 310 Ma |
 | Permiano (298,9–251,9 Ma) | Dall'inizio alla fine, camminando in avanti nel tempo: da una pianura rossa con *Dimetrodon* e anfibi dalla testa a boomerang si guada un fiume, si attraversano i boschi di *Glossopteris* fra branchi di erbivori e un predatore di tre metri, poi si scavalca la grande estinzione e si arriva fra tronchi morti e pochi superstiti | 255 Ma (275 Ma nella pianura, 252 Ma oltre la soglia) |
 
-Siluriano, Devoniano, Carbonifero e Permiano non corrispondono a un luogo reale: i primi tre mettono in fila tre siti fossili ciascuno, il Permiano due (Texas e Karoo), e allora erano lontani fra loro. Il gioco lo dice nel titolo della scena, nel testo d'arrivo, nella scheda dati e nella riga «Trovato in» degli animali. Nel Devoniano i siti hanno anche età diverse (380 e 365 Ma) e si passa dall'una all'altra attraverso una soglia nel tempo. Nel Permiano le età sono tre: il fiume separa il Texas di 275 Ma dal Karoo di 255–253 Ma, e una seconda soglia porta a dopo l'estinzione, 252 Ma.
+Siluriano, Devoniano, Carbonifero e Permiano non corrispondono a un luogo reale: i primi tre mettono in fila tre siti fossili ciascuno, il Permiano due (Texas e Karoo), e allora erano lontani fra loro. Il gioco lo dice nel titolo della scena, nel testo d'arrivo, nella scheda dati e nella riga «Trovato in» degli animali. Nel Devoniano i siti hanno anche età diverse (380 e 365 Ma) e si passa dall'una all'altra attraverso una soglia nel tempo. Nel Permiano le età sono tre e le soglie due: guadando il fiume si passa dal Texas di 275 Ma al Karoo di 255–253 Ma, e in fondo al bosco si arriva a dopo l'estinzione, 252 Ma.
 
 Dove i dati mancano o la scena se ne discosta, la scheda dell'epoca lo dice alla voce «Licenza artistica».
 
@@ -80,7 +80,7 @@ Dal Cambriano al Carbonifero basta entrare in acqua e continuare a camminare; ne
 | `src/eras` | un file per epoca (cielo, suolo, rocce, piante, mare, vita, suono, testi e fonti), più `layout.ts` (posizioni condivise col generatore dei rilievi), `timeline.ts` (le tappe) e `looks.ts` (il pianeta in ciascuna) |
 | `src/engine` | motore grafico su three.js con shader propri: cielo, nuvole, terreno, massi, acqua, pipeline, pianeta |
 | `src/engine/life` | animali e piante costruiti in codice, un file per periodo; `species.ts` li registra, `fauna.ts` li distribuisce, `motion.ts` li muove |
-| `src/game` | comandi, camminata, suono sintetizzato, sguardo, bussola, guida, soglia del tempo, impostazioni |
+| `src/game` | comandi, camminata, suono sintetizzato, sguardo, bussola, guida, soglie del tempo, impostazioni |
 | `src/ui` | menu a carota geologica, schede, visore, raggiera |
 | `tools` | preparazione delle risorse, generazione dei rilievi, scatti |
 | `tests` | test con `bun test` |

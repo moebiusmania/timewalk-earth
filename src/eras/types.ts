@@ -78,8 +78,8 @@ export type EraDef = {
   rocks: RockParams;
   stromatolites?: StromatoliteParams;
   stands?: readonly StandParams[];
-  /** Dove, camminando, si passa da un'età a un'altra. */
-  crossing?: Crossing;
+  /** Dove, camminando, si passa da un'età a un'altra: in fila dalla partenza, ognuna comincia all'età in cui la precedente finisce. */
+  crossings?: readonly Crossing[];
   sea?: SeaParams;
   /** Animali e alghe, solo dove c'è un mare in cui scendere. */
   life?: readonly LifeParams[];

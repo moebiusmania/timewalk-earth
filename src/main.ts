@@ -112,7 +112,7 @@ function start() {
       gaze = new Gaze(w, ERAS[id].content.observations);
       compass = new Compass(w, ERAS[id].content.observations, dwellers(ERAS[id]));
       guide = new Guide(w, ERAS[id].content.observations, compass, ERAS[id].content.tour);
-      threshold = ERAS[id].crossing ? new Threshold(ERAS[id].crossing, player.z) : null;
+      threshold = ERAS[id].crossings ? new Threshold(ERAS[id].crossings, player.x, player.z) : null;
       player.onStep = (s, f) => audio?.step(s, f);
       w.events.thunder = (d, p) => audio?.thunder(d, p);
       w.events.impact = (d, p) => audio?.thunder(d, p * 0.8);
@@ -237,8 +237,8 @@ function start() {
     player.apply(cam, settings);
     ui.setDiving(player.diving);
     if (threshold) {
-      const way = threshold.update(dt, player.z);
-      if (way) { ui.visor.cross(world.era.crossing![way]); audio?.cross(way); }
+      const over = threshold.update(dt, player.x, player.z);
+      if (over) { ui.visor.cross(over.passage); audio?.cross(over.way); }
       world.cross(threshold.warp, threshold.flow, calm.matches, dt); world.beyond = threshold.beyond;
       if (walking) ui.visor.age(threshold.age, dt);
     }

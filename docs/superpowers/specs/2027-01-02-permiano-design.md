@@ -24,7 +24,7 @@ Walking forward (-z) is walking forward in time.
 
 - **Geography.** The dry bed repeats the exact course of the living river, shifted beyond the threshold: it is the same river. All water is shallow. The thick wood hides the far side until you are through it.
 - **No sea.** First walk since the Proterozoico without a dive. Ponds and river use the existing water at level 0, without `dive`.
-- **Threshold.** `Threshold` derives the direction of time from `ages`: crossing towards -z goes back in the Devoniano and forward here. An optional `light` on the crossing describes the far side (sun, ambient light, fog and grade), blended over the same seconds as the age. With reduced motion the image does not bend, the light still fades.
+- **Thresholds.** Two, in a row: the ford (275 → 253 Ma, along the river's own curve) and the end of the wood (253 → 252 Ma). The first was added on request after the first build, which only had the second. `Threshold` derives the direction of time from `ages`: crossing towards -z goes back in the Devoniano and forward here. An optional `light` on a crossing describes the far side (sun, ambient light, fog and grade), blended over the same seconds as the age. With reduced motion the image does not bend, the light still fades.
 - **Herds on land.** With `members > 1`, every walker is a body of its own with its own pace and footing, follows the leader loosely, and treats large neighbours as obstacles.
 - **Solid animals.** You cannot walk through an animal longer than a metre.
 - **Large quadrupeds.** One builder (`life/quadrupedi.ts`, like `pesci.ts` for fish): body, jointed limbs, planted feet. A foot on the ground moves back exactly as fast as the body moves forward.
@@ -47,4 +47,4 @@ Walking forward (-z) is walking forward in time.
 
 ## Non-goals
 
-A sea, *Helicoprion*, a third threshold between Texas and the Karoo, animal behaviour beyond walking, stopping, lowering the head and keeping away.
+A sea, *Helicoprion*, animal behaviour beyond walking, stopping, lowering the head and keeping away.
