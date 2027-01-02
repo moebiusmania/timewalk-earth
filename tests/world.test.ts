@@ -271,6 +271,11 @@ describe('il Permiano, dalla pianura rossa a dopo l’estinzione', () => {
     for (const id of ['glossopteris', 'walchia', 'fogliame', 'felce']) { const on = where(id); expect(on.length).toBeGreaterThan(200); for (const s of on) { expect(s.h).toBeGreaterThan(0); expect(s.z).toBeGreaterThan(LAST_WOOD - 8); } }
     for (const id of ['secco', 'schianto']) { const on = where(id); expect(on.length).toBeGreaterThan(200); for (const s of on) expect(s.z).toBeLessThan(LAST_WOOD); }
   });
+  test('il fiume divide i due luoghi anche nelle anse: di qua solo piante del Texas, di là solo del Karoo', () => {
+    for (const [id, sign] of [['walchia', 1], ['ramo', 1], ['glossopteris', -1], ['fogliame', -1]] as const) { const on = where(id); expect(on.length).toBeGreaterThan(200); for (const s of on) if (Math.sign(s.z - fordZ(s.x)) !== sign) throw new Error(`${id} dalla parte sbagliata a ${s.x},${s.z}: il fiume è a ${fordZ(s.x).toFixed(0)}`); }
+    // E ci arriva fino alla riva: nell'ansa più profonda il bosco comincia appena usciti dall'acqua, non prima.
+    const near = (id: string, x: number) => Math.min(...where(id).filter((s) => Math.abs(s.x - x) < 14).map((s) => Math.abs(s.z - fordZ(s.x)))); for (const x of [-50, 0, 60, 120]) expect(near('fogliame', x)).toBeLessThan(14);
+  });
   test('ogni animale abita il suo tempo, alle quote in cui vive', () => {
     const side = (z: number) => (z > fordZ(0) + 14 ? 'Texas' : z > LAST_WOOD ? 'Karoo' : 'dopo'), lives = { dimetrodon: 'Texas', eryops: 'Texas', diplocaulus: 'Texas', pareiasaurus: 'Karoo', daptocephalus: 'Karoo', diictodon: 'Karoo', inostrancevia: 'Karoo', lystrosaurus: 'dopo' } as Record<string, string>; let n = 0;
     for (const p of life!) if ('homes' in p) for (const h of p.homes) { n++; const [low, high] = p.depth ?? [0.05, 1e3], { h: y, slope } = at(h.x, h.z); expect(`${p.species} ${side(h.z)}`).toBe(`${p.species} ${lives[p.species]}`); if (y < low || y > high || slope > 0.6) throw new Error(`${p.species} a ${h.x},${h.z}: quota ${y.toFixed(2)}, pendenza ${slope.toFixed(2)}`); }

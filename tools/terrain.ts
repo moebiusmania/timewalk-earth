@@ -7,7 +7,7 @@
  */
 import { mkdir } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
-import { BAR, BURN, CORAL_KNOLLS, DEVON_REEFS, DRIED, ERA_IDS, FAR_RES, FAR_SIZE, fordZ, FRESH_CRATER, GLADE, HOT_SPRINGS, IRON_SCARP, KNOLLS, LAST_POOL, LAST_WOOD, LAVA_LAKE, LAVA_RIVER, MASK_RES, MEADOW, MELT_PONDS, MERE, MOUTH, NEAR_RES, NEAR_SIZE, RED_PONDS, REEFS, riverX, SPAWN, STRAND, STUMPS, type EraId, type Pool } from '../src/eras/layout';
+import { BAR, BURN, CORAL_KNOLLS, DEVON_REEFS, DRIED, ERA_IDS, FAR_RES, FAR_SIZE, FRESH_CRATER, fromFord, GLADE, HOT_SPRINGS, IRON_SCARP, KNOLLS, LAST_POOL, LAST_WOOD, LAVA_LAKE, LAVA_RIVER, MASK_RES, MEADOW, MELT_PONDS, MERE, MOUTH, NEAR_RES, NEAR_SIZE, RED_PONDS, REEFS, riverX, SPAWN, STRAND, STUMPS, type EraId, type Pool } from '../src/eras/layout';
 import { blur, erode, thermal } from './erosion';
 import { clamp, makeNoise, mix, smax, smooth } from './noise';
 
@@ -528,7 +528,7 @@ function carbonifero(): Def {
 function permiano(): Def {
   const N = makeNoise(252);
   /** Distanza dal bordo del letto, in metri: negativa dentro. Le due rive ripetono lo stesso disegno: è lo stesso fiume. */
-  const bank = (x: number, z: number) => { const d = z - fordZ(x); return Math.abs(d) / Math.hypot(1, 0.29 * Math.cos(x / 31 + 0.35) + 0.36 * Math.cos(x / 13.7 + 2)) - 6.5 - 2.4 * N.fbm(x / 15, d / 15, 3) - 1.5 * smooth(20, 90, Math.abs(x)); };
+  const bank = (x: number, z: number) => { const d = fromFord(x, z); return Math.abs(d) / Math.hypot(1, 0.29 * Math.cos(x / 31 + 0.35) + 0.36 * Math.cos(x / 13.7 + 2)) - 6.5 - 2.4 * N.fbm(x / 15, d / 15, 3) - 1.5 * smooth(20, 90, Math.abs(x)); };
   const wet = bank, dry = (x: number, z: number) => bank(x, z + DRIED);
   const pond = (x: number, z: number) => RED_PONDS.reduce((m, p) => Math.min(m, Math.hypot(x - p.x, z - p.z) / p.r + 0.5 * N.fbm(x / 9 + p.x, z / 9, 3)), 9);
   const meadow = (x: number, z: number) => smooth(1.35, 0.8, Math.hypot(x - MEADOW.x, (z - MEADOW.z) * 1.1) / MEADOW.r + 0.45 * N.fbm(x / 22, z / 22, 3));
@@ -553,7 +553,7 @@ function permiano(): Def {
       return mix(h, Math.min(h, -0.17), smooth(1.15, 0.6, l));
     },
     mask(x, z, h) {
-      const q = wet(x, z), k = dry(x, z), p = pond(x, z), patch = N.fbm(x / 11, z / 11, 3), wide = N.fbm(x / 36 + 4, z / 36, 3), open = meadow(x, z), here = smooth(64, 52, z), past = smooth(LAST_WOOD, LAST_WOOD - 6, z);
+      const q = wet(x, z), k = dry(x, z), p = pond(x, z), patch = N.fbm(x / 11, z / 11, 3), wide = N.fbm(x / 36 + 4, z / 36, 3), open = meadow(x, z), here = smooth(8, -4, fromFord(x, z)), past = smooth(LAST_WOOD, LAST_WOOD - 6, z);
       // Verde: in Texas solo dove c'è acqua, nel Karoo quasi ovunque, dopo da nessuna parte.
       const shade = smooth(-0.42, 0, wide + 0.25 * patch), wood = here * shade * smooth(1, 8, q) * smooth(1, 6, k) * (1 - open) * (1 - 0.75 * smooth(LAST_WOOD - 30, LAST_WOOD - 110, z)) * smooth(-0.1, 0.05, h);
       const pines = (1 - here) * smooth(0.06, 0.3, wide + 0.3 * patch) * smooth(1.5, 2.1, p) * smooth(10, 22, Math.hypot(x - SPAWN.permiano.x, z - SPAWN.permiano.z));

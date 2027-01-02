@@ -114,7 +114,11 @@ export const RED_PONDS: readonly { x: number; z: number; r: number }[] = [
 export const LAST_WOOD = -56;
 export const MEADOW = { x: -5, z: 3, r: 27 };
 /** Asse del fiume del Permiano: z per ogni x. Oltre la soglia lo stesso fiume, `DRIED` metri più in là, è un letto asciutto. */
-export const fordZ = (x: number) => 48 + 9 * Math.sin(x / 31 + 0.35) + 5 * Math.sin(x / 13.7 + 2);
+const FORD = 48, BENDS = [[9, 31, 0.35], [5, 13.7, 2]] as const;
+export const fordZ = (x: number) => BENDS.reduce((z, [a, l, p]) => z + a * Math.sin(x / l + p), FORD);
+/** Metri dall'asse del fiume, lungo z: positivi di qua, in Texas, negativi di là, nel Karoo. `FORD_GLSL` è la stessa misura per gli shader. */
+export const fromFord = (x: number, z: number) => z - fordZ(x);
+export const FORD_GLSL = `float fromFord(vec2 p){ return p.y-(${[FORD.toFixed(2), ...BENDS.map(([a, l, p]) => `${a.toFixed(2)}*sin(p.x/${l.toFixed(2)}+${p.toFixed(2)})`)].join('+')}); }`;
 export const DRIED = 150;
 /** L'ultima pozza rimasta nel letto asciutto. */
 export const LAST_POOL = { x: 15, z: fordZ(15) - DRIED, r: 5.5 };
