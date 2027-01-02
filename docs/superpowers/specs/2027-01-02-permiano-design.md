@@ -26,8 +26,9 @@ Walking forward (-z) is walking forward in time.
 - **No sea.** First walk since the Proterozoico without a dive. Ponds and river use the existing water at level 0, without `dive`.
 - **Thresholds.** Two, in a row: the ford (275 → 253 Ma, along the river's own curve) and the end of the wood (253 → 252 Ma). The first was added on request after the first build, which only had the second. `Threshold` derives the direction of time from `ages`: crossing towards -z goes back in the Devoniano and forward here. An optional `light` on a crossing describes the far side (sun, ambient light, fog and grade), blended over the same seconds as the age. With reduced motion the image does not bend, the light still fades.
 - **Herds on land.** With `members > 1`, every walker is a body of its own with its own pace and footing, follows the leader loosely, and treats large neighbours as obstacles.
+- **Walking (every era, `stroll`).** An animal strolls between random spots in its territory and rests in between; `rest` is the share of time spent still. Its heading changes only with distance walked, along an arc no tighter than its body: it never pivots on the spot, and backs up when it has no room.
 - **Solid animals.** You cannot walk through an animal longer than a metre.
-- **Large quadrupeds.** One builder (`life/quadrupedi.ts`, like `pesci.ts` for fish): body, jointed limbs, planted feet. A foot on the ground moves back exactly as fast as the body moves forward.
+- **Large quadrupeds.** One builder (`life/quadrupedi.ts`, like `pesci.ts` for fish): body, jointed limbs, planted feet. A foot on the ground moves back exactly as fast as the body moves forward, and stays where it is when the animal stops.
 - **Menu date** 260 → 255 Ma.
 
 ## What the sources changed

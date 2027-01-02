@@ -80,9 +80,9 @@ export const quadrupede = (o: Beast): Anatomy => {
       o.more?.(b, { w, h, y, on });
     },
     deform: /* glsl */ `vec3 deform(vec3 p){ float ph=iVar.z, a=ph*6.2832, go=smoothstep(.14,.4,iVar.w), z=p.z; bool leg=rig.x>6.5||(rig.x>2.5&&rig.x<3.5&&rig.y>.99); float m=leg?rig.y:0., hang=1.-m;
-  if(leg){ // In appoggio il piede arretra quanto il corpo avanza, e quindi sta fermo a terra; poi si stacca e torna avanti.
+  if(leg){ // In appoggio il piede arretra quanto il corpo avanza, anche in curva, e quindi sta fermo a terra; poi si stacca e torna avanti. Chi si ferma tiene le zampe dove sono e posa quella alzata.
     float u=fract(ph+(rig.w<.5?.25:0.)+(rig.z>0.?.5:0.)), k=max(0.,(u-.64)/.36), fore=k>0.?.5-k*k*(3.-2.*k):u/.64-.5; z=rig.w<.5?${f(hips[0]!)}:${f(hips[1]!)};
-    p.z+=go*m*fore*${f(0.64 / o.beat)}; p.y+=go*sin(3.1416*k)*${f(o.lift)}*m; p.z-=go*sin(3.1416*k)*${f(o.lift * 0.9)}*4.*m*(1.-m); }
+    p.z+=m*fore*${f(0.64 / o.beat)}*(1.-iVar.x*p.x); p.y+=go*sin(3.1416*k)*${f(o.lift)}*m; p.z-=go*sin(3.1416*k)*${f(o.lift * 0.9)}*4.*m*(1.-m); }
   else if(rig.x<4.5||rig.x>5.5){ // Il capo: da fermo si abbassa e si guarda attorno, in cammino accompagna il passo.
     float k=smoothstep(${f(nt - 0.5 + 0.06)},${f(nt - 0.5 - 0.06)},p.z), idle=1.-go, n=sin(uTime*.21+iVar.y*41.)+.5*sin(uTime*.53+iVar.y*17.), th=k*(idle*${f(nod)}*smoothstep(-.25,.55,n)+go*.035*sin(2.*a)), ps=k*(idle*.3*sin(uTime*.33+iVar.y*23.)*smoothstep(.3,-.3,n)+.1*iVar.x);
     vec3 d=p-vec3(0.,${f(y(nt))},${f(nt - 0.5)}); d.yz=vec2(d.y*cos(th)+d.z*sin(th),d.z*cos(th)-d.y*sin(th)); d.xz=vec2(d.x*cos(ps)+d.z*sin(ps),d.z*cos(ps)-d.x*sin(ps)); p=d+vec3(0.,${f(y(nt))},${f(nt - 0.5)}); }

@@ -283,7 +283,7 @@ const hylonomus: Anatomy = {
       }
     }
   },
-  deform: /* glsl */ `vec3 deform(vec3 p){ float t=p.z+.5, ph=iVar.z*6.2832; if(rig.x>6.5){ float a=ph+(rig.z*(rig.w<.5?1.:-1.)>0.?0.:3.1416), m=rig.y*smoothstep(0.,.5,iVar.w); p.z+=m*.045*sin(a); p.y+=m*.026*max(0.,cos(a)); }
+  deform: /* glsl */ `vec3 deform(vec3 p){ float t=p.z+.5, ph=iVar.z*6.2832; if(rig.x>6.5){ float a=ph+(rig.z*(rig.w<.5?1.:-1.)>0.?0.:3.1416), m=rig.y*smoothstep(.15,.5,iVar.w); p.z+=rig.y*.045*sin(a); p.y+=m*.026*max(0.,cos(a)); }
   p.x+=(.25+.75*iVar.w)*(.012*sin(ph-t*5.)+.055*smoothstep(.45,1.1,t)*sin(ph*.5-t*7.+iVar.y*9.)); p.y+=.0025*sin(uTime*5.+iVar.y*30.)*smoothstep(.12,.0,abs(t-.3)); ${BEND} return p; }`,
   surface: /* glsl */ `void liveSurface(inout Surf s, float dist){ float t=vRig.y, d=sin(vT.y*6.2832), near=smoothstep(1.6,.35,dist), n=vnoise(vL.xz*60.); if(vRig.x>1.5&&vRig.x<2.5){ s.alb=vec3(.02,.014,.01); s.rough=.05; s.f0=.06; return; }
   vec3 back=mix(vec3(.15,.095,.05),vec3(.105,.095,.045),smoothstep(.3,.7,vVar.y)), belly=vec3(.42,.34,.22); if(vRig.x>6.5){ s.alb=mix(back,belly,.06)*(.75+.5*vnoise(vT*vec2(30.,9.)))*mix(1.,.55,step(.99,vRig.y)); s.rough=.5; return; }

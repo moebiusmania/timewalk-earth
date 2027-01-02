@@ -9,7 +9,7 @@ type Common = { species: SpeciesId; /** Lunghezza o altezza vera, in metri. */ s
 /** Chi sta fisso e chi striscia abita celle attorno al giocatore: numero al m² dove `chance` vale 1. */
 export type Settled = Common & { habit: 'fisso' | 'striscia'; density: number; /** Varianti di forma. */ shapes?: number; /** Chi striscia e, invece di scappare, si chiude a palla. */ curls?: boolean; chance(s: Site): number };
 /** Chi nuota, cammina o vola vive attorno a dei luoghi: a branchi, o da solo se `members` vale 1. `height`: quote sul fondo o sul suolo. */
-export type Rover = Common & { habit: 'nuota' | 'cammina' | 'vola'; homes: readonly { x: number; z: number }[]; members: number; spread: readonly [number, number]; height: readonly [number, number]; speed: number; range: number; berth: number; agility: number; beat: number; tilt?: number; /** Chi cammina: scappa invece di scansarsi. */ shy?: boolean; /** Chi cammina ed è un ostacolo, per il giocatore e per gli altri: mezza larghezza rispetto alla lunghezza. */ girth?: number; /** Chi cammina: quanto spesso sta fermo, 0–1, e a che quote sul pelo dell’acqua vive. */ rest?: number; depth?: readonly [number, number]; /** Chi vola: quanto spesso plana, 0–1. */ glide?: number };
+export type Rover = Common & { habit: 'nuota' | 'cammina' | 'vola'; homes: readonly { x: number; z: number }[]; members: number; spread: readonly [number, number]; height: readonly [number, number]; speed: number; range: number; berth: number; agility: number; beat: number; tilt?: number; /** Chi cammina: scappa invece di scansarsi. */ shy?: boolean; /** Chi cammina ed è un ostacolo, per il giocatore e per gli altri: mezza larghezza rispetto alla lunghezza. */ girth?: number; /** Chi cammina: che parte del tempo sta fermo, 0–1, e a che quote sul pelo dell’acqua vive. */ rest?: number; depth?: readonly [number, number]; /** Chi vola: quanto spesso plana, 0–1. */ glide?: number };
 export type LifeParams = Settled | Rover;
 /** Chi cammina in branco ha il proprio passo e segue il capo da lontano, `dx` e `dz` più in là; `trunks` sono gli ostacoli fermi raccolti attorno a `x` e `z`. */
 type Walker = { b: Body; lead: Body | null; dx: number; dz: number; trunks: readonly Trunk[]; x: number; z: number };
@@ -42,7 +42,7 @@ export class Fauna {
         const n = p.homes.length * p.members, set = make(creature(p.species), n + 1, bias, true), rnd = mulberry(p.species.length * 977 + n), size = () => p.size[0] + (p.size[1] - p.size[0]) * rnd();
         if (p.habit === 'cammina') {
           const walkers = p.homes.flatMap((h) => { let lead: Body | null = null; return Array.from({ length: p.members }, (_, i) => { const a = i * 2.39996 + h.x, d = i && p.spread[0] * Math.sqrt(i / (p.members - 1)), dx = Math.cos(a) * d, dz = Math.sin(a) * d, b = body(h.x + dx, 0, h.z + dz, size(), rnd()), w: Walker = { b, lead, dx, dz, trunks: [], x: NaN, z: NaN }; lead ??= b; return w; }); });
-          this.herds.push({ p, set, walkers, follow: { ...p, range: p.spread[0] * 0.4 } }); this.sets.push(set); continue;
+          this.herds.push({ p, set, walkers, follow: { ...p, range: Math.max(p.spread[0] * 0.4, 1.5 * p.size[1]) } }); this.sets.push(set); continue;
         }
         const leads = p.homes.map((h) => { const l = body(h.x, 0, h.z, p.members > 1 ? p.size[1] : size(), rnd()); l.y = this.sea.floor(h.x, h.z) + p.height[0] + (p.height[1] - p.height[0]) * 0.5; return l; });
         this.schools.push({ p, set, leads, sizes: Array.from({ length: p.members }, size) }); this.sets.push(set);
@@ -129,13 +129,13 @@ export class Fauna {
         // In pianura un animale di tre metri si vede da lontano: la distanza a cui comincia a esistere segue la taglia.
         if (d > Math.max(SIGHT, SIGHT * b.size) + p.range) continue;
         if (lead) { b.home.x = lead.x + w.dx; b.home.z = lead.z + w.dz; }
-        const reach = 1.5 * b.size + 1, solid = [...this.around(w, reach)];
+        const reach = 2 * b.size + 1, solid = [...this.around(w, reach)];
         for (const c of this.bulks) if (c.who !== b && Math.hypot(c.x - b.x, c.z - b.z) < reach + c.r) solid.push(c);
         stroll(b, dt, t, cam, { floor: this.sea.floor, level: this.sea.level, trunks: () => solid }, lead ? follow : p);
         near = Math.min(near, d / Math.max(1, b.size));
         if (p.girth) for (const k of [-0.32, 0, 0.32]) now.push({ x: b.x - Math.sin(b.yaw) * k * b.size, z: b.z - Math.cos(b.yaw) * k * b.size, r: p.girth * b.size, top: b.y + b.size, who: b });
         this.lay(b);
-        out.push(b.x, b.y, b.z, b.size, q.x, q.y, q.z, q.w, clamp(-b.turn * 0.8), b.seed, (b.phase + b.seed * 9) % 64, b.effort);
+        out.push(b.x, b.y, b.z, b.size, q.x, q.y, q.z, q.w, -b.bend, b.seed, (b.phase + b.seed * 9) % 64, b.effort);
       }
       set.set(out);
     }

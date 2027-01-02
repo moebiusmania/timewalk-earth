@@ -9,7 +9,11 @@ export type Body = Point & {
   /** Ampiezza del moto, 0–1. */
   effort: number;
   size: number; seed: number; home: { x: number; z: number };
+  /** Solo chi cammina: quanto curva il suo cammino, in radianti per lunghezza del corpo, positivo a sinistra; e il giro che sta facendo. */
+  bend: number; trip?: Trip;
 };
+/** Un giro: la meta, quanti se ne sono fatti, da quanto si cammina e per quanto ci si prova ancora, a che passo; poi quanto si resta fermi, in secondi. */
+type Trip = { x: number; z: number; n: number; spent: number; left: number; pace: number; rest: number; /** Curva e andatura scelte, fra quanto si riguarda la strada, quanti metri restano da fare all'indietro, da quanto non si riesce a muovere un passo. */ bend: number; ease: number; think: number; back: number; stuck: number };
 /** Il fondale visto da chi ci vive: quota del suolo e tetto dell'acqua. */
 export type Sea = { floor(x: number, z: number): number; level: number };
 /** Tutto ciò che ha un ingombro: tronchi, ceppi, massi. */
@@ -17,7 +21,7 @@ export type Trunk = { x: number; z: number; r: number; top: number };
 /** La terra vista da chi ci cammina o ci vola sopra: in più ci sono i tronchi, quelli attorno al punto chiesto. */
 export type Land = Sea & { trunks(x: number, z: number): readonly Trunk[] };
 
-export const body = (x: number, y: number, z: number, size: number, seed: number): Body => ({ x, y, z, yaw: seed * 6.2832, pitch: 0, roll: 0, v: 0, turn: 0, phase: seed * 7, effort: 1, size, seed, home: { x, z } });
+export const body = (x: number, y: number, z: number, size: number, seed: number): Body => ({ x, y, z, yaw: seed * 6.2832, pitch: 0, roll: 0, v: 0, turn: 0, phase: seed * 7, effort: 1, size, seed, home: { x, z }, bend: 0 });
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
@@ -85,33 +89,77 @@ function apart(b: Body, x: number, z: number, wide: number, land: Land, y = -Inf
   for (const c of land.trunks(x, z)) { const dx = x - c.x, dz = z - c.z, l = Math.hypot(dx, dz) || 1e-4, gap = c.top > y ? c.r + wide - l : 0; if (gap > 0) { b.x += (dx / l) * gap; b.z += (dz / l) * gap; } }
 }
 
-/** Quanto il corpo, lungo tutta la sua linea, entra nel tronco più vicino; 0 se è libero. */
-function pinch(b: Body, wide: number, land: Land) {
-  let most = 0;
-  for (let k = -0.45; k < 0.5; k += 0.15) { const x = b.x - Math.sin(b.yaw) * k * b.size, z = b.z - Math.cos(b.yaw) * k * b.size; for (const c of land.trunks(x, z)) most = Math.max(most, c.r + wide - Math.hypot(x - c.x, z - c.z)); }
-  return most;
-}
+/** La curva più stretta di chi cammina, in radianti per lunghezza del corpo, e quelle fra cui sceglie. */
+const TIGHT = 1.2, CURVES = [0, 0.3, -0.3, 0.65, -0.65, 1, -1].map((k) => k * TIGHT);
+/** Un numero fra 0 e 1, sempre lo stesso per lo stesso seme e lo stesso giro. */
+const dice = (seed: number, n: number) => { const x = Math.sin(seed * 9301.7 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
 
-/** Cammina attorno a casa, scansando tronchi, acqua e chi gli sta davanti; chi è schivo scappa. `beat`: passi per lunghezza del corpo; `girth`: mezza larghezza, rispetto alla lunghezza; `rest`: quanto spesso sta fermo, 0–1; `depth`: a che quote sul pelo dell’acqua vive, per chi guada o cammina sul fondo. */
+/**
+ * Cammina attorno a casa da una meta all'altra, scelte a caso, e ogni tanto si ferma. Gira solo camminando, lungo un arco, come chi ha zampe: chi non ha posto per voltarsi arretra. Scansa tronchi, acqua e chi gli sta davanti; chi è schivo scappa.
+ * `beat`: passi per lunghezza del corpo; `girth`: mezza larghezza, rispetto alla lunghezza; `rest`: che parte del tempo sta fermo, 0–1; `depth`: a che quote sul pelo dell’acqua vive, per chi guada o cammina sul fondo.
+ */
 export function stroll(b: Body, dt: number, t: number, threat: Point, land: Land, o: { speed: number; range: number; berth: number; agility: number; beat: number; shy?: boolean; girth?: number; rest?: number; depth?: readonly [number, number] }) {
-  const near = Math.hypot(b.x - threat.x, b.z - threat.z), away = Math.hypot(b.x - b.home.x, b.z - b.home.z), scared = !!o.shy && near < o.berth, wide = (o.girth ?? 0.12) * b.size, half = b.size * 0.5, [low, high] = o.depth ?? [0.05, Infinity];
+  const { size, seed } = b, half = size * 0.5, wide = (o.girth ?? 0.12) * size, [low, high] = o.depth ?? [0.05, Infinity], scared = !!o.shy && Math.hypot(b.x - threat.x, b.z - threat.z) < o.berth;
   /** Di quanto il suolo lì è fuori dalle quote in cui vive: troppo fondo o troppo alto. */
   const amiss = (x: number, z: number) => { const h = land.floor(x, z) - land.level; return Math.max(low - h, h - high); };
-  const clear = (x: number, z: number) => amiss(x, z) < 0 && (scared || Math.hypot(x - threat.x, z - threat.z) > 0.4 + wide) && !land.trunks(x, z).some((c) => Math.hypot(c.x - x, c.z - z) < c.r + wide * 1.25);
-  const wish = scared ? bearing(threat, b) : away > o.range ? bearing(b, b.home) + 0.5 * drift(b.seed, t * 0.2) : b.yaw + 1.1 * drift(b.seed, t * 0.13), far = half + Math.max(0.2, 0.6 * b.size), step = Math.max(0.05, 0.12 * b.size), yaw = detour(b, wish, far, step, clear);
-  // Rallenta per girare e davanti a un ostacolo; ogni tanto si ferma.
-  const go = scared ? 3.2 : clamp((drift(b.seed + 3, t * 0.17) + 0.7 - (o.rest ?? 0)) * 2.2, 0, 1), room = clamp((way(b, b.yaw, far, step, clear) - half * 0.9) / (far - half * 0.9), 0, 1), ease1 = clamp(1.15 - Math.abs(wrap(yaw - b.yaw)) * 0.75, 0.12, 1);
-  const { x, z, yaw: held } = b, before = pinch(b, wide, land);
-  advance(b, dt, yaw, o.speed * go * Math.min(ease1, 0.1 + 0.9 * room), o.agility * (scared ? 2.5 : 1));
-  // Chi è lungo non gira se la coda o la testa urterebbero un tronco: tiene la rotta, e se davanti è chiuso arretra per farsi posto.
-  if (pinch(b, wide, land) > Math.max(0.004, before)) { b.yaw = held; b.turn *= 0.5; if (room < 0.25) { b.x = x + Math.sin(held) * o.speed * 0.6 * dt; b.z = z + Math.cos(held) * o.speed * 0.6 * dt; } }
-  for (let k = -0.45; k < 0.5; k += 0.15) apart(b, b.x - Math.sin(b.yaw) * k * b.size, b.z - Math.cos(b.yaw) * k * b.size, wide, land);
-  // Girando può trovarsi con la testa o la coda dove non deve: allora arretra, o avanza.
-  if (amiss(b.x - Math.sin(b.yaw) * half, b.z - Math.cos(b.yaw) * half) > 0.01) { b.x = x + Math.sin(b.yaw) * o.speed * dt; b.z = z + Math.cos(b.yaw) * o.speed * dt; b.v *= 0.5; }
-  else if (amiss(b.x + Math.sin(b.yaw) * half, b.z + Math.cos(b.yaw) * half) > 0.1) { b.x -= Math.sin(b.yaw) * o.speed * dt; b.z -= Math.cos(b.yaw) * o.speed * dt; }
+  /** Quanto spazio ha attorno tutto il corpo, dal muso alla coda, se sta lì girato così; sotto zero tocca qualcosa. La coda può sfiorare la riva. */
+  const room = (x: number, z: number, yaw: number) => {
+    const sx = -Math.sin(yaw), sz = -Math.cos(yaw), gap = (c: { x: number; z: number }, r: number) => { const dx = c.x - x, dz = c.z - z, k = clamp(dx * sx + dz * sz, -half, half); return Math.hypot(dx - sx * k, dz - sz * k) - r - wide; };
+    let free = Math.min(-amiss(x + sx * half, z + sz * half), -amiss(x, z), 0.1 - amiss(x - sx * half, z - sz * half), gap(threat, 0.4));
+    for (const c of land.trunks(x, z)) free = Math.min(free, gap(c, c.r));
+    return free;
+  };
+  /** Quanta strada si fa lungo una curva, in avanti o all'indietro, prima di toccare qualcosa, e dove si guarda alla fine. Chi è già stretto può solo allargarsi. */
+  const along = (bend: number, way: 1 | -1, far: number) => {
+    const step = 0.15 * size; let { x, z, yaw } = b, free = room(x, z, yaw), gone = 0;
+    while (gone < far - 1e-6) {
+      const turn = (way * bend * step) / size, mid = yaw + turn / 2; x -= Math.sin(mid) * way * step; z -= Math.cos(mid) * way * step; yaw += turn;
+      const now = room(x, z, yaw); if (now < 0.03 && now <= free) break;
+      free = now; gone += step;
+    }
+    return { gone, yaw };
+  };
+  /** La curva che porta più vicino alla rotta voluta fra quelle con più strada davanti; a parità, quella che si sta già facendo. */
+  const best = (wish: number, way: 1 | -1, far: number) => { let pick = { bend: 0, gone: -1 }, least = Infinity; for (const bend of CURVES) { const l = along(bend, way, far), cost = Math.abs(wrap(wish - l.yaw)) + 3 * (1 - Math.min(1, l.gone / far)) + 0.15 * Math.abs(bend - b.bend); if (cost < least) { least = cost; pick = { bend, gone: l.gone }; } } return pick; };
+
+  const first = !b.trip, trip = (b.trip ??= { x: b.x, z: b.z, n: 0, spent: 0, left: 0, pace: 1, rest: o.rest ? 7 * dice(seed, 0.5) : 0, bend: 0, ease: 1, think: 0, back: 0, stuck: 0 }), off = Math.hypot(b.x - b.home.x, b.z - b.home.z);
+  // Chi nasce dentro un tronco ne esce subito, prima che lo si veda.
+  if (first) for (let n = 0; n < 6; n++) for (let k = -0.45; k < 0.5; k += 0.15) apart(b, b.x - Math.sin(b.yaw) * k * size, b.z - Math.cos(b.yaw) * k * size, wide, land);
+  /** Una meta nuova nei dintorni di casa, non proprio lì accanto, con un terreno adatto lungo tutta la strada. */
+  const leave = () => {
+    trip.n++; trip.x = b.home.x; trip.z = b.home.z;
+    for (let k = 0; k < 8; k++) { const a = 6.2832 * dice(seed, trip.n * 17 + k), r = o.range * Math.sqrt(dice(seed + 1, trip.n * 17 + k)), x = b.home.x - Math.sin(a) * r, z = b.home.z - Math.cos(a) * r; if (Math.hypot(x - b.x, z - b.z) > Math.min(1.6 * size, 0.7 * o.range) && [0.25, 0.5, 0.75, 1].every((q) => amiss(b.x + (x - b.x) * q, b.z + (z - b.z) * q) < -0.04)) { trip.x = x; trip.z = z; break; } }
+    trip.spent = trip.rest = trip.think = trip.stuck = 0; trip.pace = 0.8 + 0.3 * dice(seed + 2, trip.n); trip.left = 8 + (2.5 * Math.hypot(trip.x - b.x, trip.z - b.z)) / o.speed;
+  };
+  if (scared) trip.rest = trip.left = 0;
+  else if (trip.rest > 0) { if ((trip.rest -= dt) <= 0 || off > 1.6 * o.range) leave(); }
+  else {
+    trip.spent += dt; trip.left -= dt;
+    if (Math.hypot(trip.x - b.home.x, trip.z - b.home.z) > 1.6 * o.range) leave();
+    else if (trip.left <= 0 || Math.hypot(trip.x - b.x, trip.z - b.z) < size) {
+      // Arrivato, o stanco di provarci: una volta su quattro tira dritto, altrimenti si ferma in proporzione alla strada fatta.
+      const u = dice(seed + 3, trip.n), rest = o.rest ?? 0; if (rest && u > 0.25) trip.rest = ((2 + trip.spent) * rest * (0.5 + 2.2 * (u - 0.25))) / (1 - rest); else leave();
+    }
+  }
+
+  const still = trip.rest > 0;
+  if (!still && trip.back <= 0 && (trip.think -= dt) <= 0) {
+    const dist = Math.hypot(trip.x - b.x, trip.z - b.z), wish = scared ? bearing(threat, b) : bearing(b, trip) + 0.8 * drift(seed, t * 0.23) * clamp(dist / (4 * size), 0, 1), far = 1.2 * size, ahead = best(wish, 1, far);
+    trip.think = scared ? 0.08 : 0.2; trip.bend = ahead.bend; trip.ease = clamp(ahead.gone / (0.6 * size), 0.45, 1);
+    // Davanti è chiuso: si arretra, curvando, di quanto basta per ripartire altrove.
+    if (ahead.gone < 0.3 * size || trip.stuck > 0.6) { const behind = best(wish, -1, 0.9 * size); if (behind.gone > 0) { trip.back = behind.gone * 0.6; trip.bend = behind.bend; } trip.stuck = 0; }
+  }
+  const pace = still ? 0 : trip.back > 0 ? -0.5 * o.speed : o.speed * trip.ease * (scared ? 3.2 : trip.pace), quick = (o.agility * (scared ? 2.5 : 1) * size) / Math.max(Math.abs(b.v), 1e-3);
+  // Il corpo si piega nella curva un passo alla volta, e da fermo resta com'è: altrimenti i piedi striscerebbero.
+  if (!still) b.bend += (clamp(trip.bend, -quick, quick) - b.bend) * ease(dt, (scared ? 8 : 3) * clamp(Math.abs(b.v) / (0.7 * o.speed), 0.06, 1));
+  b.v += (pace - b.v) * ease(dt, Math.abs(pace) > Math.abs(b.v) ? 3 : 4); if (still && Math.abs(b.v) < 0.04 * o.speed) b.v = 0;
+  const d = b.v * dt, turn = (b.bend * d) / size, mid = b.yaw + turn / 2, x = b.x - Math.sin(mid) * d, z = b.z - Math.cos(mid) * d, free = room(x, z, b.yaw + turn);
+  if (free >= 0 || free >= room(b.x, b.z, b.yaw)) { b.x = x; b.z = z; b.yaw = wrap(b.yaw + turn); b.phase += (d * o.beat) / size; trip.stuck = 0; if (trip.back > 0 && (trip.back -= Math.abs(d)) <= 0 && !scared) leave(); }
+  else { b.v = 0; trip.back = 0; trip.think = 0; trip.stuck += dt; }
+  b.turn = (b.bend * b.v) / size;
   b.y = land.floor(b.x, b.z);
-  b.phase += (b.v * dt * o.beat) / b.size;
-  b.effort += (clamp(b.v / o.speed, 0.15, 1.2) - b.effort) * ease(dt, 4);
+  // Le zampe lavorano appena ci si muove: andando piano i passi sono più lenti, non più corti.
+  b.effort += (clamp(Math.abs(b.v) / (0.35 * o.speed), 0.15, 1) - b.effort) * ease(dt, 6);
 }
 
 /** Vola attorno a casa fra due quote sul suolo o sull'acqua, scansando i tronchi e la testa di chi guarda. `glide`: quanto spesso tiene le ali ferme, 0–1. */

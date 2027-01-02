@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test';
+import { roams, type Rover } from '../src/engine/fauna';
 import { bearing, body, crawl, fly, mate, stroll, swim, type Land, type Sea, type Trunk } from '../src/engine/motion';
 import { creature, SPECIES } from '../src/engine/species';
 import { seaAt } from '../src/engine/water';
 import { ERAS } from '../src/eras';
+import { ERA_IDS } from '../src/eras/layout';
 
 /** Fondale ondulato fra -5,5 e -4,5 m. */
 const sea: Sea = { floor: (x, z) => -5 + 0.5 * Math.sin(x * 0.3) * Math.cos(z * 0.2), level: 0 };
@@ -80,6 +82,28 @@ describe('chi cammina e chi vola', () => {
       }
       expect(gone).toBeGreaterThan(25); expect(seen.size).toBeGreaterThan(9); expect(spun / gone).toBeLessThan(2.2);
     }
+  });
+  /** Chi cammina sulla terra, in tutte le epoche. */
+  const walkers = ERA_IDS.flatMap((id) => ERAS[id].life ?? []).filter((p): p is Rover => roams(p) && p.habit === 'cammina'), plain: Land = { floor: () => 0.6, level: 0, trunks: () => [] };
+  test.each(walkers.map((p) => [p.species, p] as const))('%s: gira solo camminando, sta fermo davvero, e ogni giro è diverso', (_, p) => {
+    for (const ground of [plain, land]) for (const seed of [0.12, 0.47, 0.83]) {
+      const b = body(0, 0.6, 0, p.size[1], seed), o = { ...p, depth: undefined }, seen = new Set<string>(); let walked = 0, n = 0, gone = 0;
+      for (let t = 0; t < 300; t += 1 / 30) {
+        const { x, z, yaw } = b; stroll(b, 1 / 30, t, FAR, ground, o); if (t < 0.5) continue;
+        const dx = b.x - x, dz = b.z - z, d = Math.hypot(dx, dz), turned = Math.abs(Math.atan2(Math.sin(b.yaw - yaw), Math.cos(b.yaw - yaw))), mid = yaw + Math.atan2(Math.sin(b.yaw - yaw), Math.cos(b.yaw - yaw)) / 2;
+        // Una curva non è mai più stretta del corpo, e non si scivola mai di lato.
+        if (turned > (1.25 * d) / b.size + 1e-9) throw new Error(`${p.species}, seme ${seed}: a ${t.toFixed(1)} s gira di ${(turned * 57.3).toFixed(2)}° in ${(d * 100).toFixed(2)} cm`);
+        if (Math.abs(dx * Math.cos(mid) - dz * Math.sin(mid)) > 1e-6) throw new Error(`${p.species}, seme ${seed}: a ${t.toFixed(1)} s scivola di lato`);
+        n++; gone += d; if (d > 0.1 * p.speed / 30) walked++; seen.add(`${Math.floor(b.x / b.size)},${Math.floor(b.z / b.size)}`); expect(Math.hypot(b.x, b.z)).toBeLessThan(p.range + 3 * b.size);
+      }
+      expect(walked / n).toBeGreaterThan(0.45); if (p.rest) expect(walked / n).toBeLessThan(0.95);
+      expect(gone).toBeGreaterThan(60 * p.speed); expect(seen.size).toBeGreaterThan(8);
+    }
+  });
+  test('due animali uguali fanno giri diversi, e lo stesso non ripete il suo', () => {
+    const p = walkers.find((w) => w.species === 'dimetrodon')!, run = (seed: number) => { const b = body(0, 0.6, 0, 3, seed), out: [number, number][] = []; for (let t = 0; t < 600; t += 1 / 30) { stroll(b, 1 / 30, t, FAR, plain, p); if (Math.round(t * 30) % 300 === 0) out.push([b.x, b.z]); } return out; };
+    const a = run(0.2), c = run(0.7), far = (u: [number, number][], v: [number, number][]) => u.reduce((m, q, i) => m + Math.hypot(q[0] - v[i]![0], q[1] - v[i]![1]), 0) / u.length;
+    expect(far(a, c)).toBeGreaterThan(3); for (const lag of [6, 12, 18, 24, 30]) expect(far(a.slice(0, 30), a.slice(lag, lag + 30))).toBeGreaterThan(3);
   });
   test('non passa sopra i piedi di chi lo guarda', () => {
     for (const seed of [0.2, 0.6]) { const b = body(0, 0.6, 3, 2.3, seed), eye = { x: 0, y: 2.2, z: 0 }; b.yaw = 0; for (let t = 0; t < 60; t += DT) { stroll(b, DT, t, eye, land, beast); expect(Math.hypot(along(b, 0.4).x, along(b, 0.4).z)).toBeGreaterThan(0.25); } }
