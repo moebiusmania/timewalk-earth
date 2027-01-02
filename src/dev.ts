@@ -39,7 +39,7 @@ export async function attach(r: THREE.WebGLRenderer, cam: THREE.PerspectiveCamer
     /** Inquadra, lascia assestare TAA ed esposizione, e misura il tempo reale di GPU + CPU. Con `walk` ci arriva camminando a quei m/s: scie e sfocature si vedono solo in movimento. */
     shot(x: number, z: number, yaw: number, pitch: number, up = 1.7, fov = 62, walk = 0, frames = 40) {
       const step = walk / 60, stand = (left: number) => { const px = x + Math.sin(yaw) * step * left, pz = z + Math.cos(yaw) * step * left; cam.position.set(px, w.ground.field.height(px, pz) + up, pz); };
-      cam.rotation.set(pitch, yaw, 0, 'YXZ'); cam.fov = fov; w.cut();
+      cam.rotation.set(pitch, yaw, 0, 'YXZ'); cam.fov = fov; w.beyond = z < (ERAS[id].crossing?.z ?? -Infinity) ? 1 : 0; w.cut();
       const run = (from: number, to: number) => { for (let i = from; i > to; i--) { stand(i - 1); w.render(cam, 1 / 60); } sync(); };
       run(frames + 8, frames);
       const t = performance.now(); run(frames, 0);

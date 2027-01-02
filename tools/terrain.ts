@@ -7,7 +7,7 @@
  */
 import { mkdir } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
-import { BAR, BURN, CORAL_KNOLLS, DEVON_REEFS, ERA_IDS, FAR_RES, FAR_SIZE, FRESH_CRATER, GLADE, HOT_SPRINGS, IRON_SCARP, KNOLLS, LAVA_LAKE, LAVA_RIVER, MASK_RES, MELT_PONDS, MERE, MOUTH, NEAR_RES, NEAR_SIZE, REEFS, riverX, SPAWN, STRAND, STUMPS, type EraId, type Pool } from '../src/eras/layout';
+import { BAR, BURN, CORAL_KNOLLS, DEVON_REEFS, DRIED, ERA_IDS, FAR_RES, FAR_SIZE, fordZ, FRESH_CRATER, GLADE, HOT_SPRINGS, IRON_SCARP, KNOLLS, LAST_POOL, LAST_WOOD, LAVA_LAKE, LAVA_RIVER, MASK_RES, MEADOW, MELT_PONDS, MERE, MOUTH, NEAR_RES, NEAR_SIZE, RED_PONDS, REEFS, riverX, SPAWN, STRAND, STUMPS, type EraId, type Pool } from '../src/eras/layout';
 import { blur, erode, thermal } from './erosion';
 import { clamp, makeNoise, mix, smax, smooth } from './noise';
 
@@ -524,7 +524,47 @@ function carbonifero(): Def {
   };
 }
 
-const DEFS: Record<EraId, () => Def> = { adeano, archeano, proterozoico, cambriano, ordoviciano, siluriano, devoniano, carbonifero };
+/** Una pianura composta, senza mare: fango rosso con qualche pozza, un fiume basso fra i boschi, e lo stesso fiume dopo che si è seccato. */
+function permiano(): Def {
+  const N = makeNoise(252);
+  /** Distanza dal bordo del letto, in metri: negativa dentro. Le due rive ripetono lo stesso disegno: è lo stesso fiume. */
+  const bank = (x: number, z: number) => { const d = z - fordZ(x); return Math.abs(d) / Math.hypot(1, 0.29 * Math.cos(x / 31 + 0.35) + 0.36 * Math.cos(x / 13.7 + 2)) - 6.5 - 2.4 * N.fbm(x / 15, d / 15, 3) - 1.5 * smooth(20, 90, Math.abs(x)); };
+  const wet = bank, dry = (x: number, z: number) => bank(x, z + DRIED);
+  const pond = (x: number, z: number) => RED_PONDS.reduce((m, p) => Math.min(m, Math.hypot(x - p.x, z - p.z) / p.r + 0.5 * N.fbm(x / 9 + p.x, z / 9, 3)), 9);
+  const meadow = (x: number, z: number) => smooth(1.35, 0.8, Math.hypot(x - MEADOW.x, (z - MEADOW.z) * 1.1) / MEADOW.r + 0.45 * N.fbm(x / 22, z / 22, 3));
+  /** 0 prima della soglia, 1 ben oltre: la pianura sale di un metro, così il letto asciutto resta sopra la falda. */
+  const after = (z: number) => smooth(LAST_WOOD + 6, LAST_WOOD - 30, z);
+  return {
+    seed: 252,
+    macro(x, z) {
+      const r = Math.hypot(x, z), plain = 0.8 + 1.05 * after(z) + 0.5 * smooth(90, 400, Math.abs(x)) + 0.9 * smooth(190, 420, z), roll = smooth(480, 1500, r) * (10 + 46 * (0.45 + N.fbm(x / 640, z / 640 + 4, 4)));
+      return plain + roll + smooth(2600, 6800, r) * (820 * N.ridged((x + 600 * N.fbm(x / 1700, z / 1700, 3)) / 3300 + 2, z / 3300, 6) + 200) * (0.35 + 0.65 * smooth(3000, -3000, z));
+    },
+    detail(x, z, h) { return h + 0.26 * N.fbm(x / 19, z / 19, 4) + 0.07 * N.fbm(x / 3, z / 3, 2) + smooth(480, 1000, Math.hypot(x, z)) * 3.2 * N.fbm(x / 60, z / 60, 5); },
+    erosion: { near: 45_000, far: 420_000, strength: 0.5, talus: 0.75 },
+    finish(x, z, h) {
+      const q = wet(x, z), k = dry(x, z), p = pond(x, z);
+      h = Math.max(h, 0.34 + 0.5 * after(z)) + 0.45 * smooth(13, 4, q) * smooth(-2, 3, q) + 0.5 * smooth(13, 4, k) * smooth(-2, 3, k);
+      h = mix(h, Math.min(h, -0.16 - 0.8 * smooth(0.9, 0.3, p)), smooth(1.16, 0.86, p));
+      // Il guado: lungo la strada di chi cammina l'acqua arriva al ginocchio, a monte e a valle alla vita.
+      h = mix(h, Math.min(h, mix(-0.34, -0.8, smooth(9, 26, Math.abs(x))) + 0.14 * N.fbm(x / 5, z / 5, 3)), smooth(2.6, -2.6, q));
+      h = mix(h, Math.min(h, 0.34 + 0.22 * N.fbm(x / 6, (z + DRIED) / 6, 3)), smooth(3.4, -3.2, k));
+      const l = Math.hypot((x - LAST_POOL.x) * 0.75, z - LAST_POOL.z) / LAST_POOL.r + 0.4 * N.fbm(x / 4, z / 4, 3);
+      return mix(h, Math.min(h, -0.17), smooth(1.15, 0.6, l));
+    },
+    mask(x, z, h) {
+      const q = wet(x, z), k = dry(x, z), p = pond(x, z), patch = N.fbm(x / 11, z / 11, 3), wide = N.fbm(x / 36 + 4, z / 36, 3), open = meadow(x, z), here = smooth(64, 52, z), past = smooth(LAST_WOOD, LAST_WOOD - 6, z);
+      // Verde: in Texas solo dove c'è acqua, nel Karoo quasi ovunque, dopo da nessuna parte.
+      const shade = smooth(-0.42, 0, wide + 0.25 * patch), wood = here * shade * smooth(1, 8, q) * smooth(1, 6, k) * (1 - open) * (1 - 0.75 * smooth(LAST_WOOD - 30, LAST_WOOD - 110, z)) * smooth(-0.1, 0.05, h);
+      const pines = (1 - here) * smooth(0.06, 0.3, wide + 0.3 * patch) * smooth(1.5, 2.1, p) * smooth(10, 22, Math.hypot(x - SPAWN.permiano.x, z - SPAWN.permiano.z));
+      const green = Math.max((1 - here) * smooth(2, 1.15, p), smooth(15, 3, q), here * smooth(-0.5, 0.1, patch + 0.5 * wide)) * (1 - past) * smooth(0.05, 0.22, h);
+      return [0, clamp(Math.max(wood, pines)), clamp(green), clamp(Math.max(smooth(3, -1.5, q), smooth(3.6, -1.5, k), (1 - here) * smooth(1.5, 1.1, p)))];
+    },
+    farMask: () => 0,
+  };
+}
+
+const DEFS: Record<EraId, () => Def> = { adeano, archeano, proterozoico, cambriano, ordoviciano, siluriano, devoniano, carbonifero, permiano };
 
 const farCell = FAR_SIZE / FAR_RES, nearCell = NEAR_SIZE / NEAR_RES;
 const nearZone = (x: number, z: number) => smooth(NEAR_SIZE * 0.5 + 500, NEAR_SIZE * 0.5 - 60, Math.max(Math.abs(x), Math.abs(z)));

@@ -75,7 +75,7 @@ describe('chi cammina e chi vola', () => {
       for (let t = 0; t < 400; t += 1 / 30) {
         const { x, z, yaw } = b; stroll(b, 1 / 30, t, FAR, land, beast); gone += Math.hypot(b.x - x, b.z - z); spun += Math.abs(Math.atan2(Math.sin(b.yaw - yaw), Math.cos(b.yaw - yaw))); seen.add(`${Math.round(b.x / 3)},${Math.round(b.z / 3)}`);
         /* Nel primo istante può doversi liberare da un tronco; poi mai uno scatto. */ if (t > 0.5) expect(Math.hypot(b.x - x, b.z - z)).toBeLessThan(0.12);
-        for (let k = -0.45; k <= 0.46; k += 0.075) { const p = along(b, k); /* La testa e il corpo restano all’asciutto; la coda, girando, può sfiorare la riva. */ expect(land.floor(p.x, p.z)).toBeGreaterThan(k < 0 ? -0.2 : 0); for (const c of wood) if (Math.hypot(c.x - p.x, c.z - p.z) < c.r + 0.05) throw new Error(`dentro un tronco, seme ${seed}, ${t.toFixed(0)} s`); }
+        for (let k = -0.45; k <= 0.46; k += 0.075) { const p = along(b, k); /* La testa e il corpo restano all’asciutto; la coda, girando, può sfiorare la riva. */ if (land.floor(p.x, p.z) <= (k < 0 ? -0.2 : 0)) throw new Error(`in acqua, seme ${seed}, ${t.toFixed(0)} s`); for (const c of land.trunks(p.x, p.z)) if (Math.hypot(c.x - p.x, c.z - p.z) < c.r + 0.05) throw new Error(`dentro un tronco, seme ${seed}, ${t.toFixed(0)} s`); }
         expect(Math.hypot(b.x, b.z)).toBeLessThan(beast.range + 8);
       }
       expect(gone).toBeGreaterThan(25); expect(seen.size).toBeGreaterThan(9); expect(spun / gone).toBeLessThan(2.2);

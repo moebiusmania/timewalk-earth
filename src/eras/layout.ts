@@ -3,8 +3,8 @@
  * chi scava una conca e chi la riempie devono leggere gli stessi numeri.
  * Unità in metri; -z è "avanti" per chi entra nella scena.
  */
-export type EraId = 'adeano' | 'archeano' | 'proterozoico' | 'cambriano' | 'ordoviciano' | 'siluriano' | 'devoniano' | 'carbonifero';
-export const ERA_IDS: readonly EraId[] = ['adeano', 'archeano', 'proterozoico', 'cambriano', 'ordoviciano', 'siluriano', 'devoniano', 'carbonifero'];
+export type EraId = 'adeano' | 'archeano' | 'proterozoico' | 'cambriano' | 'ordoviciano' | 'siluriano' | 'devoniano' | 'carbonifero' | 'permiano';
+export const ERA_IDS: readonly EraId[] = ['adeano', 'archeano', 'proterozoico', 'cambriano', 'ordoviciano', 'siluriano', 'devoniano', 'carbonifero', 'permiano'];
 
 export const NEAR_RES = 2048;
 export const NEAR_SIZE = 2048;
@@ -107,6 +107,18 @@ export const STUMPS: readonly { x: number; z: number }[] = [
   { x: 2, z: 146 }, { x: -13, z: 134 }, { x: 17, z: 129 }, { x: -24, z: 150 }, { x: 27, z: 147 }, { x: -2, z: 119 }, { x: -33, z: 121 }, { x: 38, z: 122 },
 ];
 
+/** Permiano: la pianura rossa con le sue pozze, il fiume, la radura dei branchi; oltre `LAST_WOOD` (z) è già dopo l'estinzione. */
+export const RED_PONDS: readonly { x: number; z: number; r: number }[] = [
+  { x: -13, z: 137, r: 12 }, { x: 21, z: 112, r: 10 }, { x: -36, z: 103, r: 9 }, { x: 40, z: 151, r: 8 },
+];
+export const LAST_WOOD = -56;
+export const MEADOW = { x: -5, z: 3, r: 27 };
+/** Asse del fiume del Permiano: z per ogni x. Oltre la soglia lo stesso fiume, `DRIED` metri più in là, è un letto asciutto. */
+export const fordZ = (x: number) => 48 + 9 * Math.sin(x / 31 + 0.35) + 5 * Math.sin(x / 13.7 + 2);
+export const DRIED = 150;
+/** L'ultima pozza rimasta nel letto asciutto. */
+export const LAST_POOL = { x: 15, z: fordZ(15) - DRIED, r: 5.5 };
+
 export const SPAWN: Record<EraId, { x: number; z: number; yaw: number }> = {
   adeano: { x: 58, z: -71, yaw: 0.16 },
   archeano: { x: 34, z: 40, yaw: 0.42 },
@@ -116,4 +128,5 @@ export const SPAWN: Record<EraId, { x: number; z: number; yaw: number }> = {
   siluriano: { x: -12, z: 66, yaw: 0.26 },
   devoniano: { x: 9, z: 128, yaw: 0.2 },
   carbonifero: { x: 6, z: 162, yaw: 0.16 },
+  permiano: { x: 7, z: 172, yaw: 0.2 },
 };

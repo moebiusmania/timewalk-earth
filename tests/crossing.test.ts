@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { ERAS } from '../src/eras';
-import { ERA_IDS, MOUTH, SPAWN } from '../src/eras/layout';
+import { ERA_IDS, LAST_WOOD, MOUTH, SPAWN } from '../src/eras/layout';
 import { SLACK, Threshold, type Crossing } from '../src/game/crossing';
 
 const C: Crossing = { z: 6, ages: [365, 380], back: { title: 'a', text: 'b' }, forth: { title: 'c', text: 'd' } };
@@ -38,17 +38,23 @@ describe('soglia del tempo', () => {
     for (let s = 0; s < 8; s += DT) { t.update(DT, 20); expect(Math.abs(t.warp - warp)).toBeLessThan(0.1); expect(Math.abs(t.age - age)).toBeLessThan(0.6); expect(Math.abs(t.flow - flow)).toBeLessThan(0.2); ({ warp, age, flow } = t); }
     expect(t.age).toBe(365); expect(t.warp).toBe(0);
   });
+  test('dove il lato lontano è più recente, attraversando si va avanti nel tempo', () => {
+    const t = new Threshold({ ...C, ages: [255, 252] }, 40); expect(t.beyond).toBe(0);
+    expect(wait(t, -10, 1.6)).toEqual(['forth']); expect(t.flow).toBeGreaterThan(0.5); expect(t.beyond).toBeGreaterThan(0.2); wait(t, -10, 6); expect(t.age).toBe(252); expect(t.beyond).toBe(1);
+    expect(wait(t, 40, 1.6)).toEqual(['back']); expect(t.flow).toBeLessThan(-0.5); wait(t, 40, 6); expect(t.age).toBe(255); expect(t.beyond).toBe(0);
+  });
   test('chi arriva già sul lato del mare ci si trova, senza attraversare nulla', () => { const t = new Threshold(C, -30); expect(t.age).toBe(380); expect(wait(t, -30, 2)).toEqual([]); });
 });
 
 describe('le epoche che ne hanno una', () => {
   const eras = ERA_IDS.map((id) => ERAS[id]).filter((e) => e.crossing);
-  test('il Devoniano, alla foce', () => { expect(eras.map((e) => e.id)).toEqual(['devoniano']); expect(eras[0]!.crossing!.z).toBe(MOUTH); expect(SPAWN.devoniano.z).toBeGreaterThan(MOUTH + SLACK); });
-  test('i due testi sono brevi, diversi e dicono l’estinzione', () => { for (const e of eras) { const { back, forth, ages } = e.crossing!; expect(ages[1]).toBeGreaterThan(ages[0]); expect(back.text).not.toBe(forth.text); for (const p of [back, forth]) { expect(p.title.length).toBeGreaterThan(5); expect(p.text.split(' ').length).toBeLessThan(60); expect(p.text).toMatch(/estinzion/); } } });
+  test('il Devoniano alla foce, il Permiano in fondo al bosco', () => { expect(eras.map((e) => [e.id, e.crossing!.z])).toEqual([['devoniano', MOUTH], ['permiano', LAST_WOOD]]); for (const e of eras) expect(SPAWN[e.id].z).toBeGreaterThan(e.crossing!.z + SLACK); });
+  test('solo il Devoniano porta indietro', () => { expect(eras.map((e) => Math.sign(e.crossing!.ages[1] - e.crossing!.ages[0]))).toEqual([1, -1]); });
+  test('i due testi sono brevi, diversi e dicono l’estinzione', () => { for (const e of eras) { const { back, forth } = e.crossing!; expect(back.text).not.toBe(forth.text); for (const p of [back, forth]) { expect(p.title.length).toBeGreaterThan(5); expect(p.text.split(' ').length).toBeLessThan(60); expect(p.text).toMatch(/estinzion/); } } });
   test('ogni specie sta tutta da una parte della soglia', () => {
-    for (const e of eras) for (const l of e.life ?? []) if (l.habit === 'nuota') for (const h of l.homes) {
-      const sides = e.life!.filter((m) => m.species === l.species).flatMap((m) => (m.habit === 'nuota' ? m.homes : [])).map((k) => Math.sign(k.z - e.crossing!.z));
-      expect(new Set(sides).size).toBe(1); expect(Math.abs(h.z - e.crossing!.z)).toBeGreaterThan(l.range + 2);
+    for (const e of eras) for (const l of e.life ?? []) if ('homes' in l) for (const h of l.homes) {
+      const sides = e.life!.filter((m) => m.species === l.species).flatMap((m) => ('homes' in m ? m.homes : [])).map((k) => Math.sign(k.z - e.crossing!.z));
+      expect(new Set(sides).size).toBe(1); expect(Math.abs(h.z - e.crossing!.z)).toBeGreaterThan(l.range + (l.members > 1 && l.habit === 'cammina' ? l.spread[0] : 0) + 2);
     }
   });
 });

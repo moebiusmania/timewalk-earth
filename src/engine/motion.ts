@@ -92,21 +92,23 @@ function pinch(b: Body, wide: number, land: Land) {
   return most;
 }
 
-/** Cammina sull'asciutto attorno a casa, scansando tronchi, acqua e chi gli sta davanti; chi è schivo scappa. `beat`: passi per lunghezza del corpo. */
-export function stroll(b: Body, dt: number, t: number, threat: Point, land: Land, o: { speed: number; range: number; berth: number; agility: number; beat: number; shy?: boolean }) {
-  const near = Math.hypot(b.x - threat.x, b.z - threat.z), away = Math.hypot(b.x - b.home.x, b.z - b.home.z), scared = !!o.shy && near < o.berth, wide = 0.12 * b.size, half = b.size * 0.5;
-  const clear = (x: number, z: number) => land.floor(x, z) > land.level + 0.05 && (scared || Math.hypot(x - threat.x, z - threat.z) > 0.4 + wide) && !land.trunks(x, z).some((c) => Math.hypot(c.x - x, c.z - z) < c.r + wide * 1.25);
+/** Cammina attorno a casa, scansando tronchi, acqua e chi gli sta davanti; chi è schivo scappa. `beat`: passi per lunghezza del corpo; `girth`: mezza larghezza, rispetto alla lunghezza; `rest`: quanto spesso sta fermo, 0–1; `depth`: a che quote sul pelo dell’acqua vive, per chi guada o cammina sul fondo. */
+export function stroll(b: Body, dt: number, t: number, threat: Point, land: Land, o: { speed: number; range: number; berth: number; agility: number; beat: number; shy?: boolean; girth?: number; rest?: number; depth?: readonly [number, number] }) {
+  const near = Math.hypot(b.x - threat.x, b.z - threat.z), away = Math.hypot(b.x - b.home.x, b.z - b.home.z), scared = !!o.shy && near < o.berth, wide = (o.girth ?? 0.12) * b.size, half = b.size * 0.5, [low, high] = o.depth ?? [0.05, Infinity];
+  /** Di quanto il suolo lì è fuori dalle quote in cui vive: troppo fondo o troppo alto. */
+  const amiss = (x: number, z: number) => { const h = land.floor(x, z) - land.level; return Math.max(low - h, h - high); };
+  const clear = (x: number, z: number) => amiss(x, z) < 0 && (scared || Math.hypot(x - threat.x, z - threat.z) > 0.4 + wide) && !land.trunks(x, z).some((c) => Math.hypot(c.x - x, c.z - z) < c.r + wide * 1.25);
   const wish = scared ? bearing(threat, b) : away > o.range ? bearing(b, b.home) + 0.5 * drift(b.seed, t * 0.2) : b.yaw + 1.1 * drift(b.seed, t * 0.13), far = half + Math.max(0.2, 0.6 * b.size), step = Math.max(0.05, 0.12 * b.size), yaw = detour(b, wish, far, step, clear);
   // Rallenta per girare e davanti a un ostacolo; ogni tanto si ferma.
-  const go = scared ? 3.2 : clamp((drift(b.seed + 3, t * 0.17) + 0.7) * 2.2, 0, 1), room = clamp((way(b, b.yaw, far, step, clear) - half * 0.9) / (far - half * 0.9), 0, 1), ease1 = clamp(1.15 - Math.abs(wrap(yaw - b.yaw)) * 0.75, 0.12, 1);
+  const go = scared ? 3.2 : clamp((drift(b.seed + 3, t * 0.17) + 0.7 - (o.rest ?? 0)) * 2.2, 0, 1), room = clamp((way(b, b.yaw, far, step, clear) - half * 0.9) / (far - half * 0.9), 0, 1), ease1 = clamp(1.15 - Math.abs(wrap(yaw - b.yaw)) * 0.75, 0.12, 1);
   const { x, z, yaw: held } = b, before = pinch(b, wide, land);
   advance(b, dt, yaw, o.speed * go * Math.min(ease1, 0.1 + 0.9 * room), o.agility * (scared ? 2.5 : 1));
   // Chi è lungo non gira se la coda o la testa urterebbero un tronco: tiene la rotta, e se davanti è chiuso arretra per farsi posto.
   if (pinch(b, wide, land) > Math.max(0.004, before)) { b.yaw = held; b.turn *= 0.5; if (room < 0.25) { b.x = x + Math.sin(held) * o.speed * 0.6 * dt; b.z = z + Math.cos(held) * o.speed * 0.6 * dt; } }
   for (let k = -0.45; k < 0.5; k += 0.15) apart(b, b.x - Math.sin(b.yaw) * k * b.size, b.z - Math.cos(b.yaw) * k * b.size, wide, land);
-  // Girando può trovarsi con la testa o la coda sull'acqua: allora arretra, o avanza.
-  if (land.floor(b.x - Math.sin(b.yaw) * half, b.z - Math.cos(b.yaw) * half) < land.level + 0.04) { b.x = x + Math.sin(b.yaw) * o.speed * dt; b.z = z + Math.cos(b.yaw) * o.speed * dt; b.v *= 0.5; }
-  else if (land.floor(b.x + Math.sin(b.yaw) * half, b.z + Math.cos(b.yaw) * half) < land.level - 0.05) { b.x -= Math.sin(b.yaw) * o.speed * dt; b.z -= Math.cos(b.yaw) * o.speed * dt; }
+  // Girando può trovarsi con la testa o la coda dove non deve: allora arretra, o avanza.
+  if (amiss(b.x - Math.sin(b.yaw) * half, b.z - Math.cos(b.yaw) * half) > 0.01) { b.x = x + Math.sin(b.yaw) * o.speed * dt; b.z = z + Math.cos(b.yaw) * o.speed * dt; b.v *= 0.5; }
+  else if (amiss(b.x + Math.sin(b.yaw) * half, b.z + Math.cos(b.yaw) * half) > 0.1) { b.x -= Math.sin(b.yaw) * o.speed * dt; b.z -= Math.cos(b.yaw) * o.speed * dt; }
   b.y = land.floor(b.x, b.z);
   b.phase += (b.v * dt * o.beat) / b.size;
   b.effort += (clamp(b.v / o.speed, 0.15, 1.2) - b.effort) * ease(dt, 4);

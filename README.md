@@ -4,7 +4,7 @@ Una passeggiata in prima persona sulla Terra antica, nel browser. Dall'orbita si
 
 ## Le tappe
 
-Il menu copre l'intera linea del tempo: tre eoni precambriani e i dodici periodi del Fanerozoico. Per ora si può scendere nelle prime otto.
+Il menu copre l'intera linea del tempo: tre eoni precambriani e i dodici periodi del Fanerozoico. Per ora si può scendere nelle prime nove.
 
 | Epoca | Scena | Momento |
 | --- | --- | --- |
@@ -16,8 +16,9 @@ Il menu copre l'intera linea del tempo: tre eoni precambriani e i dodici periodi
 | Siluriano (443,1–419,6 Ma) | Una costa immaginaria, animali veri: da una valle di piante alte un dito si entra in una laguna di euripteridi, si scavalca una barra di stromatoliti e si scende in mare aperto fra i primi pesci con mascelle | 422 Ma |
 | Devoniano (419,6–358,9 Ma) | Tre luoghi veri in un posto inventato: dalla prima foresta si segue un fiume torbido fino alla foce, si attraversa una soglia nel tempo e si scende in un estuario e poi su una scogliera di spugne e coralli | 380 Ma (365 Ma nel bosco) |
 | Carbonifero (358,9–298,9 Ma) | Tre luoghi veri in un posto inventato: da una foresta di palude, con rettili nei ceppi cavi e un artropode lungo due metri e mezzo, si passa a una radura con un lago dove volano insetti larghi 70 cm, poi a una baia in cui il mare ha annegato il bosco | 310 Ma |
+| Permiano (298,9–251,9 Ma) | Dall'inizio alla fine, camminando in avanti nel tempo: da una pianura rossa con *Dimetrodon* e anfibi dalla testa a boomerang si guada un fiume, si attraversano i boschi di *Glossopteris* fra branchi di erbivori e un predatore di tre metri, poi si scavalca la grande estinzione e si arriva fra tronchi morti e pochi superstiti | 255 Ma (275 Ma nella pianura, 252 Ma oltre la soglia) |
 
-Siluriano, Devoniano e Carbonifero non corrispondono a un luogo reale: ciascuno mette in fila tre siti fossili che allora erano lontani fra loro. Il gioco lo dice nel titolo della scena, nel testo d'arrivo, nella scheda dati e nella riga «Trovato in» degli animali. Nel Devoniano i siti hanno anche età diverse (380 e 365 Ma) e si passa dall'una all'altra attraverso una soglia nel tempo.
+Siluriano, Devoniano, Carbonifero e Permiano non corrispondono a un luogo reale: i primi tre mettono in fila tre siti fossili ciascuno, il Permiano due (Texas e Karoo), e allora erano lontani fra loro. Il gioco lo dice nel titolo della scena, nel testo d'arrivo, nella scheda dati e nella riga «Trovato in» degli animali. Nel Devoniano i siti hanno anche età diverse (380 e 365 Ma) e si passa dall'una all'altra attraverso una soglia nel tempo. Nel Permiano le età sono tre: il fiume separa il Texas di 275 Ma dal Karoo di 255–253 Ma, e una seconda soglia porta a dopo l'estinzione, 252 Ma.
 
 Dove i dati mancano o la scena se ne discosta, la scheda dell'epoca lo dice alla voce «Licenza artistica».
 
@@ -69,7 +70,7 @@ Tenendo premuto Q o LB si apre una raggiera e il mondo dietro si sfoca: si punta
 
 Il menu si usa per intero con la sola tastiera o con il solo gamepad. W/S, frecce su e giù, rotella, croce o leva sinistra scorrono il tempo; A/D o destra e sinistra passano da un pulsante all'altro; Invio o A conferma, Esc o B torna indietro. Il pianeta si gira trascinando, con Maiusc e le frecce (o WASD) o con la leva destra.
 
-Dal Cambriano al Carbonifero basta entrare in acqua e continuare a camminare. Con la testa sotto si può nuotare: tenendo premuto Spazio o A si sale, con C o B si scende, lasciando si resta a quella quota. Toccato il fondo si torna a camminare. A terra lo stesso tasto fa abbassare fino a mezzo metro dal suolo: nel Siluriano le piante e gli animali della valle si vedono solo così.
+Dal Cambriano al Carbonifero basta entrare in acqua e continuare a camminare; nel Permiano non c’è mare, e pozze e fiume si guadano. Con la testa sotto si può nuotare: tenendo premuto Spazio o A si sale, con C o B si scende, lasciando si resta a quella quota. Toccato il fondo si torna a camminare. A terra lo stesso tasto fa abbassare fino a mezzo metro dal suolo: nel Siluriano le piante e gli animali della valle si vedono solo così.
 
 ## Struttura del progetto
 
@@ -212,6 +213,23 @@ Solo per sviluppare e preparare le risorse, non distribuiti: Bun, Vite, TypeScri
 - Bicknell et al. 2021, il cervello di *Euproops*, Geology 49
 - Glasspool e Scott 2010, l'ossigeno dal carbone di legna, Nature Geoscience 3: <https://link.springer.com/article/10.1038/ngeo923>
 - Richey et al. 2020, anidride carbonica nel tardo Paleozoico, Climate of the Past 16: <https://cp.copernicus.org/articles/16/1759/2020/>
+- Zoehfeld et al. 2013, *Dimetrodon* e *Diplocaulus* nello stesso stagno, Geological Society of America Abstracts with Programs 45: <https://gsa.confex.com/gsa/2013AM/webprogram/Paper228458.html>
+- Angielczyk 2009, *Dimetrodon* non è un dinosauro, Evolution: Education and Outreach 2
+- Tomkins et al. 2010, a che cosa serviva la vela, The American Naturalist 176
+- Cruickshank e Skews 1980, la testa a boomerang come ala, Proceedings of the Royal Society B 209
+- Pawley e Warren 2006, lo scheletro di *Eryops*, Journal of Paleontology 80
+- Looy 2013, le conifere che lasciavano cadere i rami, Paleobiology 39: <https://www.cambridge.org/core/journals/paleobiology/article/natural-history-of-a-plant-trait-branchsystem-abscission-in-paleozoic-conifers-and-its-environmental-autecological-and-ecosystem-implications-in-a-fireprone-world/328327D3F32ADFE109C1ECCB77BC0D95>
+- Kammerer et al. 2023, *Inostrancevia* in Sudafrica, Current Biology 33
+- Viglietti et al. 2016, *Daptocephalus* e la fine del Permiano nel Karoo, Journal of African Earth Sciences 113
+- Smith 1987, le tane a spirale di *Diictodon*, Palaeogeography, Palaeoclimatology, Palaeoecology 60
+- Scheyer e Sander 2009, la corazza dei pareiasauri, Journal of Evolutionary Biology 22
+- Gulbranson et al. 2014, quando *Glossopteris* perdeva le foglie, Journal of the Geological Society 171: <https://hal.umontpellier.fr/hal-02043566>
+- Chaloner e Kenrick 2015, i fossili raccolti da Scott in Antartide, The Linnean 31: <https://nhm.openrepository.com/items/12e31544-50ea-4221-b69e-e7d442eb56b0>
+- Botha-Brink et al. 2016, *Lystrosaurus* dopo l'estinzione, Scientific Reports 6
+- Smith, Botha e Viglietti 2022, animali morti di siccità nel Karoo, Palaeogeography, Palaeoclimatology, Palaeoecology 604
+- Gastaldo et al. 2020, l'età della crisi sulla terraferma, Nature Communications 11
+- Fielding et al. 2019, la scomparsa di *Glossopteris*, Nature Communications 10
+- Burgess e Bowring 2015, le eruzioni siberiane e l'estinzione, Science Advances 1
 - Lynch 2015, *Snell's window in wavy water*, Applied Optics 54: <https://doi.org/10.1364/AO.54.0000B8>
 
 ### Altre fonti citate nelle schede delle epoche
@@ -267,5 +285,20 @@ Solo per sviluppare e preparare le risorse, non distribuiti: Bun, Vite, TypeScri
 - Falcon-Lang 2015, Review of Palaeobotany and Palynology 214
 - Rygel et al. 2008, Journal of Sedimentary Research 78
 - Montañez et al. 2016, Nature Geoscience 9
+
+**Permiano**
+
+- Fortuny et al. 2026, iScience
+- Johnson 2018, Acta Geologica Polonica 68: <https://geojournals.pgi.gov.pl/agp/article/download/26055/17820/38062>
+- Tabor & Montañez 2004, Sedimentology 51
+- Sues & Reisz 1998, Trends in Ecology & Evolution 13
+- Botha 2020, PeerJ 8
+- Burgess, Bowring & Shen 2014, PNAS 111
+- Joachimski et al. 2012, Geology 40
+- Wu et al. 2021, Nature Communications 12
+- Viglietti et al. 2021, PNAS 118
+- Stanley 2016, PNAS 113
+- Tapanila et al. 2013, Biology Letters 9
+- Wu et al. 2013, Nature Communications 4
 
 Gli stessi crediti sono in [CREDITS.md](CREDITS.md).

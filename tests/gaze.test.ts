@@ -65,8 +65,8 @@ beforeAll(async () => {
 describe.each([...ERA_IDS])('informazioni: %s', (id) => {
   const era = ERAS[id], c = era.content, level = era.sea?.level ?? null;
   const site = (x: number, z: number): Site => { const field = fields[id], [gx, gz] = field.gradient(x, z, 0.7); return { x, z, h: field.height(x, z), slope: Math.hypot(gx, gz), field }; };
-  /** Punti in cui si può stare in piedi, dalla partenza in fuori. */
-  const stands = function* () { const s = SPAWN[id]; for (let r = 0; r < 420; r += 7) for (let a = 0; a < 6.28; a += Math.max(0.2, 9 / (r + 1))) { const p = site(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r); if (!era.blocked(p) && p.slope < 0.8) yield p; } };
+  /** Punti in cui si può stare in piedi, da un luogo in fuori. */
+  const stands = function* (s: { x: number; z: number }) { for (let r = 0; r < 420; r += 7) for (let a = 0; a < 6.28; a += Math.max(0.2, 9 / (r + 1))) { const p = site(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r); if (!era.blocked(p) && p.slope < 0.8) yield p; } };
 
   test('sono tante, diverse, e ognuna cita una fonte dell’elenco', () => {
     expect(c.observations.length).toBeGreaterThanOrEqual(10); expect(new Set(c.observations.map((o) => o.title)).size).toBe(c.observations.length);
@@ -78,14 +78,15 @@ describe.each([...ERA_IDS])('informazioni: %s', (id) => {
     for (const m of b.bearings) expect(`${m.o.title}: ${Number.isFinite(m.az) && Number.isFinite(m.el)}`).toBe(`${m.o.title}: true`);
   });
   test('ognuna si può raggiungere con lo sguardo da un punto in cui si cammina', () => {
+    // Ogni ricerca riparte da dove è finita la precedente: di solito la prossima è lì vicino.
+    let start: { x: number; z: number } = SPAWN[id];
     for (const o of c.observations) {
       if ('thing' in o.place) { const { thing } = o.place; expect(thing === 'masso' || (thing === 'stromatolite' ? !!era.stromatolites : dwellers(era).some((l) => l.species === thing))).toBe(true); continue; }
       let found = false;
-      search: for (const s of stands()) {
+      search: for (const s of stands(start)) {
         const from = { x: s.x, y: s.h + 1.7, z: s.z }, w: Visible = { level, site, height: (x, z) => fields[id].height(x, z), each: () => {} };
         const { place } = o, aims = 'sky' in place ? [dir(...place.sky)] : 'x' in place ? [dir((Math.atan2(place.x - s.x, -(place.z - s.z)) * 180) / Math.PI, 0), dir((Math.atan2(place.x - s.x, -(place.z - s.z)) * 180) / Math.PI, -6)] : [0, 60, 120, 180, 240, 300].flatMap((az) => [-25, -6, 0, 6, 30, 60].map((el) => dir(az, el)));
-        for (const d of aims) { const g = new Gaze(w, [o]); for (let k = 0; k < 4; k++) g.update(0.11, from, d, false); if (g.target) { found = true; break search; } }
-        if (Math.hypot(s.x - SPAWN[id].x, s.z - SPAWN[id].z) > 400) break;
+        for (const d of aims) { const g = new Gaze(w, [o]); for (let k = 0; k < 4; k++) g.update(0.11, from, d, false); if (g.target) { found = true; start = s; break search; } }
       }
       expect(`${o.title}: ${found}`).toBe(`${o.title}: true`);
     }

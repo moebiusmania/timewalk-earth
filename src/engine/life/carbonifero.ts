@@ -11,7 +11,7 @@ const TAU = 2 * PI;
  * Tre modi di stare insieme: a ciuffo come l'erba, a rametti fitti di aghi, a fronda di felce.
  * Quando il dettaglio scende sotto il pixel si dirada raddoppiando la misura, così la chioma non perde peso da lontano.
  */
-const LEAVES = /* glsl */ `
+export const LEAVES = /* glsl */ `
 float coarse(float s, float w){ return s*exp2(max(0.,ceil(log2(w*2.6/s)))); }
 bool blades(vec2 t, float n, float id, vec2 px){ n=max(1.,floor(n/max(1.,px.y*n*1.8))); float x=t.y*n, i=floor(x), l=.6+.4*hash12(vec2(i,id)), c=t.x/l; return c>1.||abs(x-i-.5)>.4*(1.-c*c*c)+.03; }
 bool spray(vec2 t, vec2 px){ vec2 p=vec2(t.x*2.1,t.y-.5); float a=abs(p.y), w=max(px.x*2.1,px.y), odd=p.y<0.?.5:0., s=coarse(.17,w*.5), X=(p.x-a*.95)/s+odd, i=floor(X), f=abs(X-i-.5), u=clamp((i+.5-odd)*s/1.75,.001,.999); if(a<.014+w*.4&&p.x<1.9) return false;
@@ -22,10 +22,10 @@ bool fern(vec2 t, float n, float asp, float k, vec2 px){ vec2 p=vec2(t.x*asp,t.y
   if(w>s*.32) return false; if(w>s*.11) return abs(f)>.34*env; float h=abs(f)*2./(env*.95), c=abs(fract(a/(s*.4)-.3*h+(f<0.?.5:0.))-.5); return h>.1&&(h>1.||c>k*sqrt(1.-h*h*h)); }`;
 
 /** Verde vivo o ingiallito, foglio per foglio; `vRig.w` li distingue. */
-const GREEN = /* glsl */ `void leaf(inout Surf s, vec3 a, vec3 b, float old){ float h=hash12(vec2(vRig.w,floor(vVar.y*99.))), n=vnoise(vT*vec2(50.,24.)+vRig.w); vec3 g=mix(a,b,.55*h+.45*vVar.y); g=mix(g,vec3(.17,.115,.04),smoothstep(1.-old,1.-.4*old,h)*.85); s.alb=g*(.68+.6*n); s.rough=.72; s.f0=.022; s.sss=g*3.; thin=.9; }`;
+export const GREEN = /* glsl */ `void leaf(inout Surf s, vec3 a, vec3 b, float old){ float h=hash12(vec2(vRig.w,floor(vVar.y*99.))), n=vnoise(vT*vec2(50.,24.)+vRig.w); vec3 g=mix(a,b,.55*h+.45*vVar.y); g=mix(g,vec3(.17,.115,.04),smoothstep(1.-old,1.-.4*old,h)*.85); s.alb=g*(.68+.6*n); s.rough=.72; s.f0=.022; s.sss=g*3.; thin=.9; }`;
 
 /** Corteccia vecchia, spaccata per il lungo in placche irregolari. `cols`: placche lungo la circonferenza. */
-const FURROW = /* glsl */ `vec3 furrow(inout Surf s, float dist, vec3 tint, float cols){ float y=vRig.y*vSize, x=vT.y*cols, near=smoothstep(22.,4.,dist); x+=.9*(vnoise(vec2(x*.7,y*1.1))-.5)+.35*(vnoise(vec2(x*2.3,y*4.))-.5); float i=floor(x), f=abs(fract(x)-.5)*2., br=fract(y*.9+hash12(vec2(i,3.))*7.+.3*vnoise(vec2(x*2.,y*3.))), gr=max(smoothstep(.62,.98,f),smoothstep(.07,.0,min(br,1.-br))*.7), lod=smoothstep(.6,.2,fwidth(vT.y)*cols);
+export const FURROW = /* glsl */ `vec3 furrow(inout Surf s, float dist, vec3 tint, float cols){ float y=vRig.y*vSize, x=vT.y*cols, near=smoothstep(22.,4.,dist); x+=.9*(vnoise(vec2(x*.7,y*1.1))-.5)+.35*(vnoise(vec2(x*2.3,y*4.))-.5); float i=floor(x), f=abs(fract(x)-.5)*2., br=fract(y*.9+hash12(vec2(i,3.))*7.+.3*vnoise(vec2(x*2.,y*3.))), gr=max(smoothstep(.62,.98,f),smoothstep(.07,.0,min(br,1.-br))*.7), lod=smoothstep(.6,.2,fwidth(vT.y)*cols);
   float fib=vnoise(vec2(x*7.,y*3.)), h=hash12(vec2(i,floor(y*.9+hash12(vec2(i,3.))*7.))); vec3 c=tint*mix(.82,(.72+.35*fib+.22*h)*(1.-.62*gr),lod); s.n=bump(s.n,((1.-gr)*.018+fib*.003)/vSize,near*lod); s.ao*=mix(1.,1.-.45*gr,lod); s.rough=.93; return c; }
 vec3 gnarl(inout Surf s){ s.rough=.95; vec2 q=vT*vec2(5.,6.); return vec3(.082,.066,.047)*(.55+.55*vnoise(q)+.35*vnoise(q*4.3)); }`;
 
@@ -39,7 +39,7 @@ const SCALES = FURROW + /* glsl */ `vec3 scales(inout Surf s, float dist, vec3 t
   s.n=normalize(mix(n1,bump(n0,(sqrt(body)*.013-scar*.004)/vSize,near*lod),k)); s.ao=mix(ao,mix(1.,mix(.55,1.,body),near*lod),k); return mix(low,c,k); }`;
 
 /** Muschi e fango ai piedi dei tronchi, più scuro dove sta l'acqua. */
-const FOOT = /* glsl */ `void foot(inout Surf s){ float y=vRig.y*vSize; float ms=smoothstep(.5,.8,vnoise(vec2(vT.y*7.,y*.8)+vVar.y*9.)*.75+.42*exp(-y*.8)); s.alb=mix(s.alb,vec3(.05,.066,.02)*(.4+1.1*vnoise(vec2(vT.y*80.,y*19.))),ms*.62); s.ao*=mix(.5,1.,smoothstep(.0,.8,y)); float wet=smoothstep(.16,.0,vW.y); s.alb*=mix(1.,.45,wet); s.rough=mix(s.rough,.35,wet); }`;
+export const FOOT = /* glsl */ `void foot(inout Surf s){ float y=vRig.y*vSize; float ms=smoothstep(.5,.8,vnoise(vec2(vT.y*7.,y*.8)+vVar.y*9.)*.75+.42*exp(-y*.8)); s.alb=mix(s.alb,vec3(.05,.066,.02)*(.4+1.1*vnoise(vec2(vT.y*80.,y*19.))),ms*.62); s.ao*=mix(.5,1.,smoothstep(.0,.8,y)); float wet=smoothstep(.16,.0,vW.y); s.alb*=mix(1.,.45,wet); s.rough=mix(s.rough,.35,wet); }`;
 
 // ————— Alberi
 

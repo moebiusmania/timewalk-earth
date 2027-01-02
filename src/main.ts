@@ -239,7 +239,7 @@ function start() {
     if (threshold) {
       const way = threshold.update(dt, player.z);
       if (way) { ui.visor.cross(world.era.crossing![way]); audio?.cross(way); }
-      world.cross(threshold.warp, threshold.flow, calm.matches, dt);
+      world.cross(threshold.warp, threshold.flow, calm.matches, dt); world.beyond = threshold.beyond;
       if (walking) ui.visor.age(threshold.age, dt);
     }
     if (walking && (grace += dt) > 1.6) {

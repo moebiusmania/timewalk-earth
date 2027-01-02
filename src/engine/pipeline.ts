@@ -157,8 +157,18 @@ export class Pipeline {
       expo: fsMaterial(EXPO_FRAG, { t: { ...N }, tPrev: { ...N }, uKey: { value: p.exposure }, uAdapt: { value: p.adapt }, uDt: { value: 0 }, uReset: { value: 1 } }),
       final: fsMaterial(FINAL_FRAG, { tHdr: { ...N }, tBloom: { ...N }, tExp: { ...N }, uSrc: S.uRes, uSlope: { value: new THREE.Vector3(...g.slope) }, uPower: { value: new THREE.Vector3(...g.power) }, uLook: { value: new THREE.Vector4(g.saturation, g.bloom, g.vignette, 0) }, uSunS: { value: new THREE.Vector4() }, uWarp: { value: this.warp }, uFade: { value: 1 }, uTime: time }),
     };
-    this.m.resolve.depthFunc = THREE.AlwaysDepth;
+    this.m.resolve.depthFunc = THREE.AlwaysDepth; this.key = p.exposure;
   }
+
+  /** Sfuma verso un'altra aria: `k` 0 è quella dell'epoca, 1 quella di `far`. */
+  blend(far: PostParams, k: number) {
+    const p = this.p, l = (a: number, b: number) => a + (b - a) * k, f = p.fog, F = far.fog, g = p.grade, G = far.grade, l3 = (a: readonly number[], b: readonly number[]) => a.map((v, i) => l(v, b[i]!)) as [number, number, number];
+    const v = this.m.vol.uniforms, o = this.m.final.uniforms;
+    (v.uFog!.value as THREE.Vector4).set(l(f.density, F.density), l(f.falloff, F.falloff), l(f.base, F.base), l(f.g, F.g)); (v.uFog2!.value as THREE.Vector4).set(l(f.mist, F.mist), 1400, l(f.sky, F.sky), 0);
+    (o.uSlope!.value as THREE.Vector3).set(...l3(g.slope, G.slope)); (o.uPower!.value as THREE.Vector3).set(...l3(g.power, G.power)); (o.uLook!.value as THREE.Vector4).set(l(g.saturation, G.saturation), l(g.bloom, G.bloom), l(g.vignette, G.vignette), 0);
+    this.m.compose.uniforms.uHeat!.value = l(p.heat, far.heat); this.m.expo.uniforms.uAdapt!.value = l(p.adapt, far.adapt); this.key = l(p.exposure, far.exposure);
+  }
+  private key: number;
 
   resize(cssW: number, cssH: number, dpr: number, dynamic = 1) {
     const s = dpr * this.q.scale * dynamic, w = Math.max(320, Math.round((cssW * s) / 2) * 2), h = Math.max(180, Math.round((cssH * s) / 2) * 2);
@@ -219,7 +229,7 @@ export class Pipeline {
     for (let i = 0; i < BLOOM_LEVELS; i++) { u('down').t!.value = src.texture; (u('down').e!.value as THREE.Vector2).set(1 / src.width, 1 / src.height); u('down').uFirst!.value = i === 0 ? 1 : 0; blit(r, m.down, t.down[i]!); src = t.down[i]!; }
     for (let i = BLOOM_LEVELS - 2; i >= 0; i--) { u('up').t!.value = src.texture; u('up').tB!.value = t.down[i]!.texture; (u('up').e!.value as THREE.Vector2).set(1 / src.width, 1 / src.height); blit(r, m.up, t.up[i]!); src = t.up[i]!; }
     const ex = this.expo[this.frame & 1]!;
-    u('expo').t!.value = t.down[4]!.texture; u('expo').tPrev!.value = this.expo[(this.frame + 1) & 1]!.texture; u('expo').uDt!.value = dt; u('expo').uKey!.value = this.p.exposure * (1 + ((this.dive?.exposure ?? 1) - 1) * this.submerged); u('expo').uReset!.value = this.reset ? 1 : 0; blit(r, m.expo, ex);
+    u('expo').t!.value = t.down[4]!.texture; u('expo').tPrev!.value = this.expo[(this.frame + 1) & 1]!.texture; u('expo').uDt!.value = dt; u('expo').uKey!.value = this.key * (1 + ((this.dive?.exposure ?? 1) - 1) * this.submerged); u('expo').uReset!.value = this.reset ? 1 : 0; blit(r, m.expo, ex);
 
     const sp = this.sunPos.set(sunDir.x, sunDir.y, sunDir.z, 0).applyMatrix4(this.vpClean), edge = Math.max(Math.abs(sp.x), Math.abs(sp.y)) / Math.max(sp.w, 1e-3);
     (u('final').uSunS!.value as THREE.Vector4).set((sp.x / sp.w) * 0.5 + 0.5, (sp.y / sp.w) * 0.5 + 0.5, 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 57.3, sp.w > 0 ? this.sunSolid * (1 - this.submerged) * Math.min(1, Math.max(0, (1.02 - edge) * 12)) : 0);

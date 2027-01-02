@@ -154,6 +154,8 @@ export class World {
     const c = { x, z, r, top };
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = cellKey(x + i * r, z + j * r), l = this.colliders.get(k); if (!l) this.colliders.set(k, [c]); else if (!l.includes(c)) l.push(c); }
   }
+  /** Gli animali grandi che ora sono lì: fermano chi cammina, ma si spostano, e i percorsi non ne tengono conto. */
+  bodiesAt(x: number, z: number): readonly Collider[] { return this.fauna?.bulks.filter((c) => Math.hypot(c.x - x, c.z - z) < c.r + 2) ?? []; }
   collidersAt(x: number, z: number): readonly Collider[] {
     const out = new Set<Collider>();
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) this.colliders.get(cellKey(x + i, z + j))?.forEach((c) => out.add(c));
@@ -190,6 +192,16 @@ export class World {
 
   /** Passando una soglia del tempo: `warp` 0–1, `flow` il verso. `calm`, per chi ha chiesto meno movimento, lascia solo la tinta. */
   cross(warp: number, flow: number, calm: boolean, dt: number) { const w = this.pipe.warp; w.set(calm ? 0 : warp, w.y + flow * dt * 11, 0.5 * warp, flow); }
+  /** Quanto si è oltre la soglia, 0–1: dove di là la luce è un'altra, sole, cielo e foschia la seguono. */
+  set beyond(k: number) {
+    const light = this.era.crossing?.light;
+    if (!light || k === this.past) return;
+    this.daylight ??= { sun: this.sky.sunColor.clone(), sky: this.sky.sh.map((v) => v.clone()) };
+    const to = (v: THREE.Vector3, from: THREE.Vector3, f: readonly number[]) => v.set(from.x * (1 + (f[0]! - 1) * k), from.y * (1 + (f[1]! - 1) * k), from.z * (1 + (f[2]! - 1) * k));
+    to(this.sky.sunColor, this.daylight.sun, light.sun); this.sky.sh.forEach((v, i) => to(v, this.daylight!.sky[i]!, light.sky));
+    this.pipe.blend(light.post, k); this.past = k;
+  }
+  private past = 0; private daylight: { sun: THREE.Vector3; sky: THREE.Vector3[] } | null = null;
 
   render(cam: THREE.PerspectiveCamera, dt: number) {
     this.clock += dt; this.time += dt * (1 + RUSH * this.pipe.warp.x * this.pipe.warp.w);

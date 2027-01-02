@@ -41,5 +41,5 @@ There is no linter. `shoot` and `stills` use `/usr/bin/brave` unless `BROWSER=` 
 
 - All UI and scientific content is in Italian, as are most code comments. Identifiers mix Italian and English; follow the surrounding file.
 - Scientific claims need a source (era `sources`, and README "Fonti scientifiche"). Where the scene departs from the data, say so in the era's `content.licence` ("Licenza artistica").
-- Siluriano, Devoniano and Carbonifero are invented composites of three real fossil sites each; this is disclosed in the scene title, arrival text, data sheet and each animal's "Trovato in" line.
+- Siluriano, Devoniano and Carbonifero are invented composites of three real fossil sites each, Permiano of two (Texas and the Karoo, the latter before and after the extinction); this is disclosed in the scene title, arrival text, data sheet and each animal's "Trovato in" line.
 - No objectives and no touch controls for now; keyboard+mouse and gamepad must both work everywhere, and `prefers-reduced-motion` is honoured.

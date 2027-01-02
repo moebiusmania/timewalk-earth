@@ -5,7 +5,7 @@ import { ERA_IDS, type EraId } from './layout';
  * È l'elenco che il menu percorre; si può entrare solo dove esiste una scena (`EraId`).
  * Età e colori seguono la Carta cronostratigrafica internazionale (ICS/CGMW).
  */
-export type StopId = EraId | 'permiano' | 'triassico' | 'giurassico' | 'cretaceo' | 'paleogene' | 'neogene' | 'quaternario';
+export type StopId = EraId | 'triassico' | 'giurassico' | 'cretaceo' | 'paleogene' | 'neogene' | 'quaternario';
 export type Stop = {
   id: StopId; name: string; from: number; to: number; color: string;
   /** Età a cui il pianeta è mostrato dall'orbita, in milioni di anni fa. Dove c'è una scena è il suo momento esatto. */
@@ -28,7 +28,7 @@ export const STOPS: readonly Stop[] = [
   { id: 'siluriano', name: 'Siluriano', from: 443, to: 420, color: '#b3e1b6', moment: 422, text: 'Le piante vascolari cominciano a colonizzare la terra. In mare nuotano i primi pesci con mascelle.' },
   { id: 'devoniano', name: 'Devoniano', from: 420, to: 359, color: '#cb8c37', moment: 380, text: 'È l’età dei pesci e delle prime foreste. Da alcuni pesci discendono i primi animali a quattro zampe.' },
   { id: 'carbonifero', name: 'Carbonifero', from: 359, to: 299, color: '#67a599', moment: 310, text: 'Grandi foreste coprono i tropici: diventeranno carbone. Compaiono i primi rettili.' },
-  { id: 'permiano', name: 'Permiano', from: 299, to: 252, color: '#f04028', moment: 260, text: 'Le terre emerse sono un solo continente, la Pangea. Il periodo si chiude con la più grande estinzione di massa.' },
+  { id: 'permiano', name: 'Permiano', from: 299, to: 252, color: '#f04028', moment: 255, text: 'Le terre emerse sono un solo continente, la Pangea. Il periodo si chiude con la più grande estinzione di massa.' },
   { id: 'triassico', name: 'Triassico', from: 252, to: 201, color: '#812b92', moment: 230, text: 'La vita si riprende sulla Pangea. Compaiono i primi dinosauri e i primi mammiferi.' },
   { id: 'giurassico', name: 'Giurassico', from: 201, to: 143, color: '#34b2c9', moment: 150, text: 'I dinosauri dominano le terre emerse e compaiono i primi uccelli.' },
   { id: 'cretaceo', name: 'Cretaceo', from: 143, to: 66, color: '#7fc64e', moment: 90, text: 'Si diffondono le piante con fiori. Alla fine del periodo si estinguono i dinosauri non aviani.' },
@@ -71,6 +71,6 @@ export function ageAt(p: number) {
 export const stopAtAge = (ma: number) => STOPS.find((s) => ma <= s.from && ma > s.to) ?? STOPS.at(ma > 0 ? 0 : -1)!;
 
 /** Età delle mappe dei continenti in public/assets/planet (vedi tools/planet.ts). */
-export const MAP_AGES: readonly number[] = [0, 5, ...Array.from({ length: 54 }, (_, i) => (i + 1) * 10), 422, 518, 600, 680, 750, 850, 1000].sort((a, b) => a - b);
+export const MAP_AGES: readonly number[] = [0, 5, ...Array.from({ length: 54 }, (_, i) => (i + 1) * 10), 255, 422, 518, 600, 680, 750, 850, 1000].sort((a, b) => a - b);
 /** Prima di questa età nessuna ricostruzione è affidabile e i continenti sono inventati. */
 export const OLDEST_MAP = MAP_AGES.at(-1)!;

@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
+import * as THREE from 'three';
+import { Fauna } from '../src/engine/fauna';
 import { HeightField, decodeHeights } from '../src/engine/heightfield';
 import { ERAS } from '../src/eras';
 import { body, fly, stroll } from '../src/engine/motion';
 import { mulberry } from '../src/engine/props';
 import { sow } from '../src/engine/stand';
-import { DEVON_REEFS, ERA_IDS, GLADE, HOT_SPRINGS, LAVA_LAKE, MERE, MOUTH, riverX, SPAWN, STRAND, STUMPS, WALK_RADIUS, type EraId } from '../src/eras/layout';
+import { DEVON_REEFS, DRIED, ERA_IDS, fordZ, GLADE, HOT_SPRINGS, LAST_POOL, LAST_WOOD, LAVA_LAKE, MEADOW, MERE, MOUTH, RED_PONDS, riverX, SPAWN, STRAND, STUMPS, WALK_RADIUS, type EraId } from '../src/eras/layout';
 import type { Site } from '../src/eras/types';
 import { Player, type Walkable } from '../src/game/player';
 import { Paths } from '../src/game/route';
@@ -245,4 +247,70 @@ describe('il Carbonifero, dal bosco alla baia', () => {
     }
   });
   test('ogni ceppo è al suo posto, uno per uno', () => { const p = stands!.find((s) => s.species === 'ceppo')!, { solid } = sow(p, home, fields.carbonifero, at, mulberry(1)); expect(solid.length).toBe(STUMPS.length); for (const s of STUMPS) expect(solid.some((c) => Math.hypot(c.x - s.x, c.z - s.z) < 0.01)).toBe(true); });
+});
+
+describe('il Permiano, dalla pianura rossa a dopo l’estinzione', () => {
+  const at = (x: number, z: number) => site('permiano', x, z), home = SPAWN.permiano, { life, stands, content, crossing } = ERAS.permiano, all = [...life!, ...stands!];
+  const where = (species: string) => { const out: Site[] = []; for (const p of all) if (p.species === species && 'chance' in p) for (let x = -160; x <= 160; x += 3) for (let z = -260; z <= 240; z += 3) { const s = at(x, z); if (p.chance(s) > 0) out.push(s); } return out; };
+  /** I tronchi veri, piantati come nel gioco; ognuno sta anche nelle caselle vicine. */
+  const grid = new Map<string, { x: number; z: number; r: number; top: number }[]>(), collidersAt = (x: number, z: number) => grid.get(`${Math.floor(x / 3)},${Math.floor(z / 3)}`) ?? [];
+  beforeAll(() => { for (const p of stands!) if (p.solid) for (const c of sow(p, home, fields.permiano, at, mulberry(p.species.length * 7919 + p.count)).solid) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = `${Math.floor(c.x / 3) + i},${Math.floor(c.z / 3) + j}`; grid.set(k, [...(grid.get(k) ?? []), c]); } });
+
+  test('si parte all’asciutto, con le pozze rosse davanti, piene ma basse', () => {
+    expect(at(home.x, home.z).h).toBeGreaterThan(0.3);
+    for (const p of RED_PONDS) { expect(p.z).toBeLessThan(home.z); expect(at(p.x, p.z).h).toBeLessThan(-0.5); expect(at(p.x, p.z).h).toBeGreaterThan(-1.5); }
+  });
+  test('il fiume è bagnato per tutto il suo corso e si guada ovunque; di là lo stesso letto è asciutto', () => {
+    for (let x = -120; x <= 120; x += 4) {
+      const wet = at(x, fordZ(x)).h, dry = at(x, fordZ(x) - DRIED).h; expect(wet).toBeLessThan(-0.15); expect(wet).toBeGreaterThan(-1.3);
+      if (Math.hypot(x - LAST_POOL.x, fordZ(x) - DRIED - LAST_POOL.z) > LAST_POOL.r * 2) { expect(dry).toBeGreaterThan(0); expect(Math.min(at(x, fordZ(x) - DRIED - 16).h, at(x, fordZ(x) - DRIED + 16).h)).toBeGreaterThan(dry + 0.4); }
+    }
+    expect(at(LAST_POOL.x, LAST_POOL.z).h).toBeLessThan(-0.15);
+  });
+  test('il bosco vivo finisce alla soglia, e di là restano i tronchi morti', () => {
+    expect(crossing!.z).toBe(LAST_WOOD); expect(crossing!.ages![0]).toBeGreaterThan(crossing!.ages![1]);
+    for (const id of ['glossopteris', 'walchia', 'fogliame', 'felce']) { const on = where(id); expect(on.length).toBeGreaterThan(200); for (const s of on) { expect(s.h).toBeGreaterThan(0); expect(s.z).toBeGreaterThan(LAST_WOOD - 8); } }
+    for (const id of ['secco', 'schianto']) { const on = where(id); expect(on.length).toBeGreaterThan(200); for (const s of on) expect(s.z).toBeLessThan(LAST_WOOD); }
+  });
+  test('ogni animale abita il suo tempo, alle quote in cui vive', () => {
+    const side = (z: number) => (z > fordZ(0) + 14 ? 'Texas' : z > LAST_WOOD ? 'Karoo' : 'dopo'), lives = { dimetrodon: 'Texas', eryops: 'Texas', diplocaulus: 'Texas', pareiasaurus: 'Karoo', daptocephalus: 'Karoo', diictodon: 'Karoo', inostrancevia: 'Karoo', lystrosaurus: 'dopo' } as Record<string, string>; let n = 0;
+    for (const p of life!) if ('homes' in p) for (const h of p.homes) { n++; const [low, high] = p.depth ?? [0.05, 1e3], { h: y, slope } = at(h.x, h.z); expect(`${p.species} ${side(h.z)}`).toBe(`${p.species} ${lives[p.species]}`); if (y < low || y > high || slope > 0.6) throw new Error(`${p.species} a ${h.x},${h.z}: quota ${y.toFixed(2)}, pendenza ${slope.toFixed(2)}`); }
+    expect(n).toBeGreaterThan(25);
+  });
+  test('ogni animale dice dove è stato trovato il fossile e quanti anni ha', () => {
+    const card = (id: string) => { const o = content.observations.find((c) => 'thing' in c.place && c.place.thing === id), v = (l: string) => o?.data?.find((d) => d.label === l)?.value ?? ''; return { place: v('trovato in'), age: v('età') }; };
+    for (const [id, place, age] of [['dimetrodon', 'Texas', '275'], ['eryops', 'Texas', '275'], ['diplocaulus', 'Texas', '275'], ['inostrancevia', 'Karoo', '253'], ['daptocephalus', 'Karoo', '253'], ['diictodon', 'Karoo', '253'], ['pareiasaurus', 'Karoo', '253'], ['lystrosaurus', 'Karoo', '252']] as const) { const c = card(id); expect(`${id}: ${c.place.includes(place)} ${c.age.includes(age)}`).toBe(`${id}: true true`); }
+    expect(content.licence).toContain('inventato'); expect(content.intro).toContain('mai esistito');
+  });
+  test('fra i tronchi veri si arriva a piedi alle pozze, alla radura, oltre la soglia e fino all’ultima pozza', () => {
+    for (const c of collidersAt(home.x, home.z)) expect(Math.hypot(c.x - home.x, c.z - home.z) - c.r).toBeGreaterThan(3);
+    const paths = new Paths({ era: ERAS.permiano, site: at, collidersAt });
+    for (const to of [{ x: 21, z: 126 }, MEADOW, { x: 3, z: LAST_WOOD - 8 }, { x: LAST_POOL.x - 9, z: LAST_POOL.z + 6 }]) { const r = paths.find({ x: home.x, z: home.z }, to), end = r!.at(r!.length); expect(Math.hypot(end.x - to.x, end.z - to.z)).toBeLessThan(6); }
+  });
+  test.each([['alle pozze', 2, 122], ['alla radura', -5, 10], ['nel bosco', 2, -24], ['dopo', 6, -116]] as const)('%s chi cammina non entra in tronchi, acqua o altri animali, non scatta e non si perde', (_, x, z) => {
+    const walkers = life!.filter((p) => 'homes' in p), sets: { set(l: number[]): void; now: number[] }[] = [];
+    const fauna = new Fauna(walkers, fields.permiano, 0, collidersAt, () => { const s = { now: [] as number[], set(l: number[]) { s.now = [...l]; } }; sets.push(s); return s as never; });
+    const cam = new THREE.Vector3(x, 2, z), was = new Map<string, number[]>(); let seen = 0, gone = 0;
+    for (let f = 0; f < 1500; f++) {
+      fauna.update(cam, 1 / 30, f / 30);
+      if (f % 3) continue;
+      walkers.forEach((p, k) => {
+        if (!('homes' in p)) return; const l = sets[k]!.now, [low, high] = p.depth ?? [0.05, 1e3];
+        for (let i = 0; i < l.length; i += 12) {
+          const bx = l[i]!, bz = l[i + 2]!, id = `${k},${l[i + 9]}`, old = was.get(id), h = fields.permiano.height(bx, bz), who = `${p.species} ${i / 12} dopo ${(f / 30).toFixed(0)} s`; seen++;
+          if (old && f > 30) { const step = Math.hypot(bx - old[0]!, bz - old[1]!); gone += step; if (step > 0.3) throw new Error(`${who}: uno scatto di ${step.toFixed(2)} m`); }
+          was.set(id, [bx, bz]);
+          if (f > 30 && (h < low - 0.15 || h > high + 0.15)) throw new Error(`${who}: quota ${h.toFixed(2)}`);
+          for (const c of collidersAt(bx, bz)) if (f > 30 && Math.hypot(c.x - bx, c.z - bz) < c.r) throw new Error(`${who}: in un tronco`);
+          const near = Math.min(...p.homes.map((o) => Math.hypot(o.x - bx, o.z - bz))); if (near > p.range + p.spread[0] * 1.5 + 8) throw new Error(`${who}: a ${near.toFixed(0)} m da casa`);
+        }
+      });
+      // I corpi sono tre cerchi in fila: i centri non stanno mai uno nell'altro.
+      if (f > 150) for (const a of fauna.bulks) for (const b of fauna.bulks) if (a.who !== b.who && Math.hypot(a.x - b.x, a.z - b.z) < Math.max(a.r, b.r)) throw new Error(`due animali uno nell'altro dopo ${(f / 30).toFixed(0)} s, a ${a.x.toFixed(1)},${a.z.toFixed(1)}`);
+    }
+    expect(seen).toBeGreaterThan(1000); expect(gone).toBeGreaterThan(5);
+  });
+  test('un animale grosso ferma il passo', () => {
+    const c = { x: home.x, z: home.z - 5, r: 0.5, top: 1e3 }, p = new Player({ ...world('permiano'), bodiesAt: () => [c] }); p.yaw = 0; walk(p, 5); expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r); expect(p.z).toBeLessThan(home.z - 1);
+  });
 });

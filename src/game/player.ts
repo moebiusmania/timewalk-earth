@@ -10,6 +10,8 @@ export type Walkable = {
   era: { id: EraId; sea?: { level: number; dive?: unknown }; blocked(s: Site): boolean; surfaceAt(s: Site): SurfaceKind };
   site(x: number, z: number): Site;
   collidersAt(x: number, z: number): readonly Collider[];
+  /** Ciò che ferma il passo ma si muove. */
+  bodiesAt?(x: number, z: number): readonly Collider[];
 };
 
 const EYE = 1.7, WALK = 3.1, RUN = 6.6, BODY = 0.32, STEP = 0.2, MAX_CLIMB = 1.15, GRAVITY = 9.81, JUMP = 3.9;
@@ -117,7 +119,7 @@ export class Player {
   private advance(dx: number, dz: number) {
     // Se il passo diretto è impedito si scivola lungo l'ostacolo, un asse alla volta.
     if (!this.tryStep(dx, dz)) { const a = this.tryStep(dx, 0), b = this.tryStep(0, dz); if (!a) this.vx *= 0.6; if (!b) this.vz *= 0.6; }
-    for (const c of this.world.collidersAt(this.x, this.z)) {
+    for (const c of [...this.world.collidersAt(this.x, this.z), ...(this.world.bodiesAt?.(this.x, this.z) ?? [])]) {
       if (this.y >= c.top) continue;
       const ex = this.x - c.x, ez = this.z - c.z, d = Math.hypot(ex, ez), min = c.r + BODY;
       if (d >= min || d < 1e-5) continue;

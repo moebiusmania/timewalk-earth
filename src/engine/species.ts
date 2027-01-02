@@ -3,11 +3,12 @@ import { CAMBRIANO } from './life/cambriano';
 import { CARBONIFERO } from './life/carbonifero';
 import { DEVONIANO } from './life/devoniano';
 import { ORDOVICIANO } from './life/ordoviciano';
+import { PERMIANO } from './life/permiano';
 import { SILURIANO } from './life/siluriano';
 import { mulberry, type PropModel } from './props';
 
 /** Tutte le specie, epoca per epoca. Un'epoca può riprendere quelle di un'altra. */
-const ANATOMY = { ...CAMBRIANO, ...ORDOVICIANO, ...SILURIANO, ...DEVONIANO, ...CARBONIFERO };
+const ANATOMY = { ...CAMBRIANO, ...ORDOVICIANO, ...SILURIANO, ...DEVONIANO, ...CARBONIFERO, ...PERMIANO };
 export type SpeciesId = keyof typeof ANATOMY;
 export const SPECIES = Object.keys(ANATOMY) as SpeciesId[];
 

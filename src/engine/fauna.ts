@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Site } from '../eras/types';
 import type { HeightField } from './heightfield';
-import { body, crawl, drift, fly, mate, stroll, swim, type Body, type Land } from './motion';
+import { body, crawl, drift, fly, mate, stroll, swim, type Body, type Land, type Trunk } from './motion';
 import { mulberry, place, type Instances, type PropModel, type PropSet } from './props';
 import { creature, type SpeciesId } from './species';
 
@@ -9,10 +9,11 @@ type Common = { species: SpeciesId; /** Lunghezza o altezza vera, in metri. */ s
 /** Chi sta fisso e chi striscia abita celle attorno al giocatore: numero al m² dove `chance` vale 1. */
 export type Settled = Common & { habit: 'fisso' | 'striscia'; density: number; /** Varianti di forma. */ shapes?: number; /** Chi striscia e, invece di scappare, si chiude a palla. */ curls?: boolean; chance(s: Site): number };
 /** Chi nuota, cammina o vola vive attorno a dei luoghi: a branchi, o da solo se `members` vale 1. `height`: quote sul fondo o sul suolo. */
-export type Rover = Common & { habit: 'nuota' | 'cammina' | 'vola'; homes: readonly { x: number; z: number }[]; members: number; spread: readonly [number, number]; height: readonly [number, number]; speed: number; range: number; berth: number; agility: number; beat: number; tilt?: number; /** Chi cammina: scappa invece di scansarsi. */ shy?: boolean; /** Chi vola: quanto spesso plana, 0–1. */ glide?: number };
+export type Rover = Common & { habit: 'nuota' | 'cammina' | 'vola'; homes: readonly { x: number; z: number }[]; members: number; spread: readonly [number, number]; height: readonly [number, number]; speed: number; range: number; berth: number; agility: number; beat: number; tilt?: number; /** Chi cammina: scappa invece di scansarsi. */ shy?: boolean; /** Chi cammina ed è un ostacolo, per il giocatore e per gli altri: mezza larghezza rispetto alla lunghezza. */ girth?: number; /** Chi cammina: quanto spesso sta fermo, 0–1, e a che quote sul pelo dell’acqua vive. */ rest?: number; depth?: readonly [number, number]; /** Chi vola: quanto spesso plana, 0–1. */ glide?: number };
 export type LifeParams = Settled | Rover;
-/** Come si sposta chi ha una casa, secondo il suo mestiere. */
-const MOVES = { nuota: swim, cammina: stroll, vola: fly } as const;
+/** Chi cammina in branco ha il proprio passo e segue il capo da lontano, `dx` e `dz` più in là; `trunks` sono gli ostacoli fermi raccolti attorno a `x` e `z`. */
+type Walker = { b: Body; lead: Body | null; dx: number; dz: number; trunks: readonly Trunk[]; x: number; z: number };
+type Bulk = Trunk & { who: Body };
 export const roams = (p: LifeParams): p is Rover => 'homes' in p;
 
 /** Celle popolate attorno a chi guarda: oltre 30 m l'acqua nasconde tutto ciò che è più piccolo di un palmo. */
@@ -20,12 +21,16 @@ const CELL = 6, REACH = 5, SIGHT = 60;
 /** Per cella: i corpi di chi striscia, o le istanze di chi sta fisso, una lista per variante. */
 type Colony = { p: Settled; sets: PropSet[]; bodies: Map<string, Body[]>; stands: Map<string, Instances[]> };
 type School = { p: Rover; set: PropSet; leads: Body[]; sizes: number[] };
+type Herd = { p: Rover; set: PropSet; walkers: Walker[]; /** Come si muove chi segue il capo. */ follow: Rover };
 
 /** Tutto ciò che vive: chi è fisso si posa una volta per cella, chi si muove si aggiorna a ogni fotogramma. */
 export class Fauna {
   readonly sets: PropSet[] = [];
   private readonly colonies: Colony[] = [];
   private readonly schools: School[] = [];
+  private readonly herds: Herd[] = [];
+  /** Gli ingombri di chi ne ha uno, lungo tutto il corpo, dov’erano al fotogramma scorso. */
+  bulks: readonly Bulk[] = [];
   private readonly sea: Land;
   private cell = '';
 
@@ -35,6 +40,10 @@ export class Fauna {
       const bias = p.bias ?? 3;
       if (roams(p)) {
         const n = p.homes.length * p.members, set = make(creature(p.species), n + 1, bias, true), rnd = mulberry(p.species.length * 977 + n), size = () => p.size[0] + (p.size[1] - p.size[0]) * rnd();
+        if (p.habit === 'cammina') {
+          const walkers = p.homes.flatMap((h) => { let lead: Body | null = null; return Array.from({ length: p.members }, (_, i) => { const a = i * 2.39996 + h.x, d = i && p.spread[0] * Math.sqrt(i / (p.members - 1)), dx = Math.cos(a) * d, dz = Math.sin(a) * d, b = body(h.x + dx, 0, h.z + dz, size(), rnd()), w: Walker = { b, lead, dx, dz, trunks: [], x: NaN, z: NaN }; lead ??= b; return w; }); });
+          this.herds.push({ p, set, walkers, follow: { ...p, range: p.spread[0] * 0.4 } }); this.sets.push(set); continue;
+        }
         const leads = p.homes.map((h) => { const l = body(h.x, 0, h.z, p.members > 1 ? p.size[1] : size(), rnd()); l.y = this.sea.floor(h.x, h.z) + p.height[0] + (p.height[1] - p.height[0]) * 0.5; return l; });
         this.schools.push({ p, set, leads, sizes: Array.from({ length: p.members }, size) }); this.sets.push(set);
       } else {
@@ -94,23 +103,59 @@ export class Fauna {
       const out: Instances = [];
       for (const l of leads) {
         if (Math.hypot(l.home.x - cam.x, l.home.z - cam.z) > SIGHT + p.range) continue;
-        MOVES[p.habit](l, dt, t, cam, this.sea, p);
+        (p.habit === 'vola' ? fly : swim)(l, dt, t, cam, this.sea, p);
         near = Math.min(near, Math.hypot(l.x - cam.x, l.z - cam.z));
         for (let i = 0; i < p.members; i++) {
           const s = (l.seed * 97 + i * 0.618034) % 1, solo = p.members === 1;
           if (solo) at.x = l.x, at.y = l.y, at.z = l.z; else mate(l, i, t, p.spread, cam, this.sea, at);
           const wander = solo ? 0 : 1;
-          if (p.habit === 'cammina') this.lay(l); else q.setFromEuler(e.set(l.pitch + wander * 0.22 * drift(s, t * 0.8), l.yaw + wander * 0.4 * drift(s + 2, t * 0.6), l.roll + wander * 0.12 * drift(s + 4, t), 'YXZ'));
+          q.setFromEuler(e.set(l.pitch + wander * 0.22 * drift(s, t * 0.8), l.yaw + wander * 0.4 * drift(s + 2, t * 0.6), l.roll + wander * 0.12 * drift(s + 4, t), 'YXZ'));
           out.push(at.x, at.y, at.z, solo ? l.size : sizes[i]!, q.x, q.y, q.z, q.w, clamp(-l.turn * 0.8), s, (l.phase * (0.85 + 0.3 * s) + s * 9) % 64, l.effort);
         }
       }
       set.set(out);
     }
+    near = Math.min(near, this.walk(cam, dt, t));
     return { settled, moving: near < 40 };
   }
 
+  /** Chi cammina: ognuno per sé, scansando gli altri; restituisce quanto è vicino il più vicino, in proporzione alla taglia. */
+  private walk(cam: THREE.Vector3, dt: number, t: number) {
+    const now: Bulk[] = []; let near = 1e9;
+    for (const { p, set, walkers, follow } of this.herds) {
+      const out: Instances = [];
+      for (const w of walkers) {
+        const { b, lead } = w, d = Math.hypot(b.x - cam.x, b.z - cam.z);
+        // In pianura un animale di tre metri si vede da lontano: la distanza a cui comincia a esistere segue la taglia.
+        if (d > Math.max(SIGHT, SIGHT * b.size) + p.range) continue;
+        if (lead) { b.home.x = lead.x + w.dx; b.home.z = lead.z + w.dz; }
+        const reach = 1.5 * b.size + 1, solid = [...this.around(w, reach)];
+        for (const c of this.bulks) if (c.who !== b && Math.hypot(c.x - b.x, c.z - b.z) < reach + c.r) solid.push(c);
+        stroll(b, dt, t, cam, { floor: this.sea.floor, level: this.sea.level, trunks: () => solid }, lead ? follow : p);
+        near = Math.min(near, d / Math.max(1, b.size));
+        if (p.girth) for (const k of [-0.32, 0, 0.32]) now.push({ x: b.x - Math.sin(b.yaw) * k * b.size, z: b.z - Math.cos(b.yaw) * k * b.size, r: p.girth * b.size, top: b.y + b.size, who: b });
+        this.lay(b);
+        out.push(b.x, b.y, b.z, b.size, q.x, q.y, q.z, q.w, clamp(-b.turn * 0.8), b.seed, (b.phase + b.seed * 9) % 64, b.effort);
+      }
+      set.set(out);
+    }
+    this.bulks = now;
+    return near;
+  }
+
+  /** Ciò che sta fermo attorno a chi cammina: si cerca di nuovo solo quando si è spostato. */
+  private around(w: Walker, reach: number) {
+    const { b } = w, slack = 0.25 * reach;
+    if (!(Math.hypot(b.x - w.x, b.z - w.z) < slack)) {
+      const found = new Set<Trunk>(), r = reach + slack;
+      for (let x = -r; x < r + 2; x += 2) for (let z = -r; z < r + 2; z += 2) for (const c of this.sea.trunks(b.x + x, b.z + z)) found.add(c);
+      w.trunks = [...found]; w.x = b.x; w.z = b.z;
+    }
+    return w.trunks;
+  }
+
   /** Tutti gli esemplari di una specie, forma per forma. */
-  of(species: SpeciesId): readonly PropSet[] { return [...this.colonies, ...this.schools].filter((c) => c.p.species === species).flatMap((c) => ('sets' in c ? c.sets : [c.set])); }
+  of(species: SpeciesId): readonly PropSet[] { return [...this.colonies, ...this.schools, ...this.herds].filter((c) => c.p.species === species).flatMap((c) => ('sets' in c ? c.sets : [c.set])); }
 }
 
 const UP = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), q = new THREE.Quaternion(), r = new THREE.Quaternion(), e = new THREE.Euler(), at = { x: 0, y: 0, z: 0 };
