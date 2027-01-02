@@ -21,7 +21,9 @@ const span = (s: Stop) => (s.to ? `da ${number(s.from)} a ${number(s.to)} milion
 /** Una traccia tratteggiata che gira e finisce in un punto. */
 const GUIDE = 'M-10 22Q-7 17.5 -3 15M3 11.5Q7.5 8.5 7.5 4M4.5 -1Q1.5 -3.5 .5 -7M5.5 -17a5.5 5.5 0 1 0 -11 0a5.5 5.5 0 1 0 11 0';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const CREDITS = `${import.meta.env.BASE_URL}CREDITS.md`;
+const REPO = 'https://github.com/moebiusmania/timewalk-earth';
+/** Su GitHub il file è impaginato, con i collegamenti attivi; la copia in `dist/` è solo testo. */
+const CREDITS = `${REPO}/blob/main/CREDITS.md`;
 /** Dal gamepad il browser non apre nuove schede: il collegamento si segue in questa. */
 const openHere = (e: Event) => { if (navigator.userActivation?.isActive === false) { e.preventDefault(); location.assign((e.currentTarget as HTMLAnchorElement).href); } };
 const link = (href: string, text: string) => el('a', { href, target: '_blank', rel: 'noopener', onclick: openHere }, text);
@@ -106,7 +108,7 @@ export class Ui {
       el('div', { class: 'scelta' }, el('div', { class: 'finestra' }, this.title), this.facts.when, this.facts.text,
         el('div', { class: 'azioni' }, this.facts.enter, this.facts.scene),
         el('div', { class: 'servizio' }, keys([[['W', 'S'], ['↑', '↓'], 'scorri il tempo'], [['Trascina', 'Maiusc + frecce'], ['Leva destra'], 'gira il pianeta']]), el('button', { type: 'button', class: 'testo', onclick: () => this.open('impostazioni') }, 'Impostazioni'), full)),
-      el('footer', { class: 'licenza' }, 'Codice AGPL-3.0 · Contenuti CC BY 4.0 · ', link(CREDITS, 'Crediti'), ' · ', link('https://github.com/moebiusmania/timewalk-earth', 'Sorgente')));
+      el('footer', { class: 'licenza' }, 'Codice AGPL-3.0 · Contenuti CC BY 4.0 · ', link(CREDITS, 'Crediti'), ' · ', link(REPO, 'Sorgente')));
   }
   private voyage() {
     return this.section('viaggio', 'viaggio', el('div', { class: 'conto' }, this.descent.height, this.descent.unit, this.descent.what), this.descent.scene);

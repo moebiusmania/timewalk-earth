@@ -91,7 +91,7 @@ Ogni epoca è una definizione `EraDef` (`src/eras/types.ts`) che motore e gioco 
 
 ## Licenze
 
-Copyright © 2026 moebiusmania
+Copyright © 2026–2027 moebiusmania
 
 | Che cosa | Licenza |
 | --- | --- |
@@ -108,8 +108,9 @@ Per riusare i contenuti basta citare «Timewalk, di moebiusmania, CC BY 4.0».
 | Scansioni di materiali e massi | [Poly Haven](https://polyhaven.com) e [ambientCG](https://ambientcg.com) | CC0 | ridimensionate, ricompresse, semplificate |
 | Rilievi del pianeta, 0–540 Ma | Scotese, C. R. e Wright, N. (2018), [*PALEOMAP Paleodigital Elevation Models*](https://doi.org/10.5281/zenodo.5460860) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | ricampionati a 1024×512 e convertiti in WebP |
 | Continenti, 600–1.000 Ma | Merdith, A. S. et al. (2021), [modello delle placche](https://zenodo.org/records/13635864), tramite [GPlates Web Service](https://gws.gplates.org) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | contorni rasterizzati, quote indicative aggiunte |
-| Nuvole e luci notturne | NASA Visible Earth / Earth Observatory | pubblico dominio | toni di grigio, ricompresse |
-| Luna | NASA Scientific Visualization Studio | pubblico dominio | toni di grigio, ricompressa |
+| Nuvole | NASA Goddard Space Flight Center, immagine di Reto Stöckli e Robert Simmon, [*Blue Marble: Clouds*](https://web.archive.org/web/20251209073835/https://visibleearth.nasa.gov/images/57747/blue-marble-clouds) | pubblico dominio | toni di grigio, ricompresse |
+| Luci notturne | NASA GSFC, immagine di Craig Mayhew e Robert Simmon, dati di Marc Imhoff (NASA GSFC) e Christopher Elvidge (NOAA NGDC), [*Earth’s City Lights*](https://web.archive.org/web/20190927133507/https://visibleearth.nasa.gov/view.php?id=55167) | pubblico dominio | toni di grigio, contrasto, ridimensionate e ricompresse |
+| Luna | NASA Scientific Visualization Studio, Ernie Wright, [*CGI Moon Kit*](https://svs.gsfc.nasa.gov/4720) | pubblico dominio | toni di grigio, ricompressa |
 
 La NASA non approva né sponsorizza questo progetto.
 
@@ -121,6 +122,9 @@ I testi delle licenze distribuite con il gioco sono in [THIRD-PARTY-LICENSES.txt
 | --- | --- | --- |
 | [three.js](https://threejs.org), con GLTFLoader | three.js authors | MIT |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) (decoder) | Arseny Kapoulkine | MIT |
+| [Hash without Sine](https://www.shadertoy.com/view/4djSRW), numeri pseudocasuali negli shader | Dave Hoskins | MIT |
+| [Voronoi - distances](https://www.shadertoy.com/view/ldl3W8), bordi delle celle negli shader | Inigo Quilez | MIT |
+| [Minimal AgX](https://web.archive.org/web/20260218051208/https://iolite-engine.com/blog_posts/minimal_agx_implementation), resa dei toni dell’immagine | Benjamin Wrensch (Missing Deadlines) | MIT |
 | [Archivo](https://github.com/Omnibus-Type/Archivo) | The Archivo Project Authors (Omnibus-Type) | SIL OFL 1.1 |
 
 Solo per sviluppare e preparare le risorse, non distribuiti: Bun, Vite, TypeScript, sharp, glTF Transform, fflate, h5wasm (NIST), Playwright.
@@ -130,7 +134,6 @@ Solo per sviluppare e preparare le risorse, non distribuiti: Bun, Vite, TypeScri
 - Zahnle et al. 2015, *The Tethered Moon*, EPSL: <https://arxiv.org/abs/1508.01467>
 - Farhat et al. 2022, storia della distanza Terra–Luna, A&A 665 L1: <https://arxiv.org/pdf/2207.00438>
 - Valley et al. 2014, zirconi adeani, Nature Geoscience 7
-- Korenaga 2023, tettonica e superficie della Terra primitiva: <https://people.earth.yale.edu/sites/default/files/korenaga23a.pdf>
 - Gough 1981, luminosità del Sole, Solar Physics 74
 - Catling e Zahnle 2020, *The Archean atmosphere*, Science Advances 6: <https://doi.org/10.1126/sciadv.aax1420>
 - Matsuo et al. 2025, oceani verdi dell'Archeano, Nature Ecology & Evolution 9: <https://repository.kulib.kyoto-u.ac.jp/dspace/handle/2433/293083>
@@ -180,7 +183,7 @@ Solo per sviluppare e preparare le risorse, non distribuiti: Bun, Vite, TypeScri
 - Choo et al. 2014, *Megamastax*, Scientific Reports 4
 - Beck 1960, il fossile che unì tronco e fronde di *Archaeopteris*, Science 131
 - Stein et al. 2020, le radici di *Archaeopteris*, Current Biology 30
-- Cressler et al. 2010, ambienti e incendi di Red Hill, Geological Society Special Publications 339: <https://ftp.ems.psu.edu/data/pub/geosc/sling/PUBLICATIONS_SLINGERLAND/2001-2010/Cressleretal2010.pdf>
+- Cressler et al. 2010, ambienti e incendi di Red Hill, Geological Society Special Publications 339: <https://doi.org/10.1144/sp339.10>
 - Daeschler et al. 1994, *Hynerpeton*, Science 265
 - Daeschler, Frumes e Mullison 2003, *Turrisaspis*, Records of the Australian Museum 55: <https://journals.australian.museum/daeschler-et-al-2003-rec-aust-mus-551-4560/>
 - Smart et al. 2023, radici, laghi ed estinzione del Devoniano, Communications Earth & Environment 4: <https://www.nature.com/articles/s43247-023-01087-8>
@@ -257,16 +260,16 @@ Solo per sviluppare e preparare le risorse, non distribuiti: Bun, Vite, TypeScri
 - Boyce 2008, Paleobiology 34
 - Shear, Jeram & Selden 1998, American Museum Novitates 3231
 - Dunlop 1996, Palaeontology 39
-- Brookfield et al. 2020, Historical Biology
+- Brookfield et al. 2020, Historical Biology 33
 - Larson & Briggs 2023, Journal of Paleontology 97
 - Anderson et al. 2014, Biology Letters 10
 - Bicknell, Kenny & Plotnick 2023, American Museum Novitates 4004
 - Zhu et al. 2012, PLoS ONE 7
 - Lu et al. 2026, Nature 651
-- The oldest articulated bony fish from the early Silurian period, 2026, Nature 651
-- Cai, Zhao & Zhu 2020, Vertebrata PalAsiatica
+- Zhu et al. 2026, Nature 651
+- Cai, Zhao & Zhu 2020, Vertebrata PalAsiatica 58
 - Copper 2002, SEPM Special Publication 72
-- Glasspool & Gastaldo 2022, Geology
+- Glasspool & Gastaldo 2022, Geology 50
 - Zeeden et al. 2023, Earth and Planetary Science Letters 621
 
 **Devoniano**
@@ -278,7 +281,7 @@ Solo per sviluppare e preparare le risorse, non distribuiti: Bun, Vite, TypeScri
 - Dennis-Bryan 1987, Zoological Journal of the Linnean Society 90
 - Glenister 1958, Journal of Paleontology 32
 - Copper 2002, SEPM Special Publication 72
-- Chen et al. 2021, Earth-Science Reviews
+- Chen et al. 2021, Earth-Science Reviews 222
 
 **Carbonifero**
 
@@ -288,7 +291,7 @@ Solo per sviluppare e preparare le risorse, non distribuiti: Bun, Vite, TypeScri
 
 **Permiano**
 
-- Fortuny et al. 2026, iScience
+- Fortuny et al. 2026, iScience 30
 - Johnson 2018, Acta Geologica Polonica 68: <https://geojournals.pgi.gov.pl/agp/article/download/26055/17820/38062>
 - Tabor & Montañez 2004, Sedimentology 51
 - Sues & Reisz 1998, Trends in Ecology & Evolution 13
