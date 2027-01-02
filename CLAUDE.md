@@ -29,7 +29,7 @@ There is no linter. `shoot` and `stills` use `/usr/bin/brave` unless `BROWSER=` 
 
 **Shared geography.** `src/eras/layout.ts` holds positions (lakes, reefs, river axis, spawn points) read by both the offline terrain generator (`tools/terrain.ts`) and the runtime. Whatever carves a basin and whatever fills it must use the same constants. Units are metres; -z is forward on entry.
 
-**Life.** Animals and algae are built in code (`src/engine/life/<era>.ts`, helpers in `anatomy.ts` and `pesci.ts`), registered in `engine/species.ts`, placed by `fauna.ts` from the era's `life` list, moved by `motion.ts`. `stand.ts` plants are different: they exist everywhere and block the walker.
+**Life.** Animals and algae are built in code (`src/engine/life/<era>.ts`, helpers in `anatomy.ts`, `pesci.ts` for fish and `quadrupedi.ts` for four-legged animals, whose trunk, limbs and muscles are fused into one closed skin by `pelle.ts`), registered in `engine/species.ts`, placed by `fauna.ts` from the era's `life` list, moved by `motion.ts`. `stand.ts` plants are different: they exist everywhere and block the walker.
 
 **Observations.** `gaze.ts` decides what is being looked at (a place, a sky region, a species or a ground type), `compass.ts` where each one is, `guide.ts` + `route.ts` walk the player along `content.tour`, `engine/trail.ts` draws the path. Any new observation reachable on foot must be added to `tour` by title (a test checks it). An observation's `source` is the beginning of an entry in `sources`.
 

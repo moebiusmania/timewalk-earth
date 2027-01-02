@@ -135,6 +135,20 @@ describe('modelli', () => {
     lods[0]!.computeBoundingBox(); const s = lods[0]!.boundingBox!, size = Math.max(s.max.x - s.min.x, s.max.y - s.min.y, s.max.z - s.min.z);
     expect(size).toBeGreaterThan(0.6); expect(size).toBeLessThan(2.6);
   });
+  test.each(['dimetrodon', 'eryops', 'diplocaulus', 'pareiasaurus', 'daptocephalus', 'diictodon', 'inostrancevia', 'lystrosaurus'] as const)('%s: una sola pelle chiusa, dai fianchi alle dita', (id) => {
+    creature(id).lods.forEach((g, lod) => {
+      const P = g.attributes.position!.array, R = g.attributes.rig!.array, I = g.index!.array, seen = new Map<string, number>(), same: number[] = [], up: number[] = [], skin = (v: number) => R[v * 4]! < 0.5;
+      for (let v = 0; v < P.length / 3; v++) { const k = [0, 1, 2].map((a) => P[v * 3 + a]!.toFixed(5)).join(); if (!seen.has(k)) seen.set(k, v); same[v] = seen.get(k)!; up[v] = v; }
+      const root = (v: number): number => { while (up[v] !== v) v = up[v] = up[up[v]!]!; return v; }, sides = new Set<string>(); let jump = 0;
+      for (let i = 0; i < I.length; i += 3) if (skin(I[i]!)) for (let j = 0; j < 3; j++) { const a = I[i + j]!, b = I[i + ((j + 1) % 3)]!; sides.add(`${same[a]},${same[b]}`); up[root(same[a]!)] = root(same[b]!); jump = Math.max(jump, Math.abs(R[a * 4 + 1]! - R[b * 4 + 1]!)); }
+      // Ogni lato ha un triangolo anche dall'altra parte: niente buchi, e niente zampe infilate nel corpo.
+      let open = 0; for (const s of sides) { const [a, b] = s.split(','); if (a !== b && !sides.has(`${b},${a}`)) open++; } expect(open).toBe(0);
+      const pieces = new Set<number>(); for (const s of sides) pieces.add(root(+s.split(',')[0]!)); expect(pieces.size).toBe(1);
+      // Il piede segue il passo per intero, e la pelle fra il piede e il corpo cede poco a poco.
+      if (lod === 0) expect(jump).toBeLessThan(0.4);
+      for (let v = 0; v < P.length / 3; v++) if (skin(v) && R[v * 4 + 3]! > 0.9 && P[v * 3 + 1]! < 0.006) expect(R[v * 4 + 1]!).toBe(1);
+    });
+  });
   test('gli stessi abitanti ogni volta', () => { const a = creature('alga', 3).lods[0]!.attributes.position!.array, b = creature('alga', 3).lods[0]!.attributes.position!.array; expect(a).toEqual(b); });
 });
 

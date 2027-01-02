@@ -48,6 +48,12 @@ export class Build {
     const [x, y, z] = typeof r === 'number' ? [r, r, r] : r;
     this.sheet(n, n * 1.4, (u, v) => { const th = u * PI, ph = v * 2 * PI; return [c[0] + x * sin(th) * cos(ph), c[1] + y * cos(th), c[2] + z * sin(th) * sin(ph)]; }, rig);
   }
+  /** Una maglia già pronta. */
+  add(points: readonly V3[], normals: readonly V3[], uv: readonly (readonly [number, number])[], rig: readonly V4[], index: readonly number[]) {
+    const base = this.p.length / 3;
+    points.forEach((p, i) => { this.p.push(...p); this.n.push(...normals[i]!); this.t.push(...uv[i]!); this.r.push(...rig[i]!); });
+    for (const i of index) this.i.push(base + i);
+  }
   done() {
     const g = new THREE.BufferGeometry(), f = (a: number[], n: number) => new THREE.Float32BufferAttribute(a, n);
     g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.t, 2)); g.setAttribute('rig', f(this.r, 4)); g.setIndex(this.i);

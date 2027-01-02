@@ -1,6 +1,7 @@
-import { abs, clamp, cos, cross, exp, min, mix, PI, sin, smooth, sqrt, unit, type Anatomy, type Build, type V3 } from '../anatomy';
+import { abs, clamp, cos, cross, exp, max, min, mix, PI, sin, smooth, sqrt, unit, type Anatomy, type Build, type V3 } from '../anatomy';
 import { FOOT, FURROW, GREEN, LEAVES } from './carbonifero';
 import { WIND } from './devoniano';
+import { type Flesh, lump, muscle } from './pelle';
 import { line, quadrupede, type Shape } from './quadrupedi';
 
 /** Pianura rossa del Texas, boschi e branchi del Karoo, e chi resta dopo l'estinzione. */
@@ -8,6 +9,9 @@ const TAU = 2 * PI;
 
 /** Passi per lunghezza del corpo: li legge anche l'epoca, perché i piedi non scivolino. */
 export const BEAT = { dimetrodon: 3.4, eryops: 4.2, diplocaulus: 5, inostrancevia: 2.5, daptocephalus: 2.7, diictodon: 3.4, pareiasaurus: 2.9, lystrosaurus: 2.9 } as const;
+
+/** Le costole che si intuiscono sotto la pelle di chi è magro: pieghe appena accennate sul fianco, inclinate all'indietro. */
+const RIBS = `(.0035*(.5+.5*sin(vL.z*190.-d*3.))*smoothstep(-.8,-.3,d)*smoothstep(.55,.0,d)*(1.-leg))`;
 
 // ————— Texas
 
@@ -22,15 +26,21 @@ function sail(b: Build, o: Shape, rnd: () => number) {
 /** Dimetrodon: il cranio alto e stretto, i denti di due misure, la vela. Non è un dinosauro: sta dal nostro lato dell'albero. */
 const dimetrodon = quadrupede({
   axis: [[0, 0.222], [0.05, 0.226], [0.14, 0.228], [0.19, 0.216], [0.3, 0.19], [0.45, 0.183], [0.57, 0.188], [0.68, 0.168], [0.82, 0.105], [1, 0.045]],
-  wide: [[0, 0.01], [0.02, 0.0165], [0.05, 0.021], [0.09, 0.027], [0.13, 0.036], [0.155, 0.037], [0.185, 0.03], [0.23, 0.041], [0.32, 0.052], [0.42, 0.054], [0.52, 0.045], [0.58, 0.036], [0.66, 0.024], [0.8, 0.011], [1, 0.002]],
-  high: [[0, 0.018], [0.02, 0.032], [0.05, 0.04], [0.09, 0.047], [0.125, 0.049], [0.155, 0.044], [0.185, 0.037], [0.23, 0.048], [0.32, 0.064], [0.42, 0.067], [0.52, 0.056], [0.58, 0.046], [0.66, 0.031], [0.8, 0.015], [1, 0.0025]],
+  wide: [[0, 0.01], [0.02, 0.0165], [0.05, 0.021], [0.09, 0.027], [0.13, 0.036], [0.155, 0.037], [0.185, 0.03], [0.23, 0.041], [0.32, 0.054], [0.41, 0.055], [0.51, 0.042], [0.58, 0.036], [0.66, 0.024], [0.8, 0.011], [1, 0.002]],
+  high: [[0, 0.018], [0.02, 0.032], [0.05, 0.04], [0.09, 0.047], [0.125, 0.049], [0.155, 0.044], [0.185, 0.037], [0.23, 0.048], [0.32, 0.067], [0.41, 0.068], [0.51, 0.053], [0.58, 0.046], [0.66, 0.031], [0.8, 0.015], [1, 0.0025]],
   front: { at: 0.245, hip: [0.026, 0.178], knee: [0.088, 0.118, 0.028], ankle: [0.074, 0.03, -0.006], thick: [0.034, 0.0185, 0.0125], foot: 0.056, toes: 5, claw: 0.014 },
   hind: { at: 0.555, hip: [0.022, 0.182], knee: [0.084, 0.122, -0.04], ankle: [0.07, 0.034, 0.016], thick: [0.04, 0.0205, 0.0135], foot: 0.064, toes: 5, claw: 0.015 },
   eye: [0.108, 0.52, 0.0068], neck: [0.19, 0.16], beat: BEAT.dimetrodon, lift: 0.03, sway: 0.012, mouth: [0.135, -0.28, -0.46],
+  flesh: (o) => [
+    // Mascella alta e convessa con la radice delle zanne, arcata sull'occhio, muscoli della mandibola e della nuca, e la cresta su cui nasce la vela.
+    lump(o.on(0.044, -0.22, 1, 0.8), [0.008, 0.016, 0.018], 0.014), muscle(o.on(0.088, 0.74, 1, 0.95), o.on(0.132, 0.72, 1, 0.95), 0.0045, 0.0055, 0.009),
+    muscle(o.on(0.1, -0.5, 1, 0.84), o.on(0.15, -0.1, 1, 0.84), 0.01, 0.015, 0.018), muscle(o.on(0.15, 0.3, 1, 0.7), o.on(0.24, 0.35, 1, 0.75), 0.017, 0.022, 0.03), muscle(o.on(0.15, -0.6, 1, 0.6), o.on(0.24, -0.5, 1, 0.7), 0.014, 0.02, 0.03),
+    ...[0.2, 0.3, 0.42, 0.54].map((t, i, a) => { const e = a[i + 1] ?? 0.64, p = (u: number): V3 => [0, o.y(u) + 0.9 * o.h(u), u - 0.5]; return muscle(p(t), p(e), 0.013, i === 3 ? 0.006 : 0.013, 0.03); }),
+  ],
   more(b, o) {
     sail(b, o, ((k) => () => (k = (k * 16807) % 2147483647) / 2147483647)(91));
     // Denti di due misure: le zanne stanno davanti, in un rialzo della mascella.
-    for (const s of [-1, 1] as const) for (let i = 0; i < 13; i++) { const t = 0.008 + 0.0088 * i, e = o.on(t, -0.33 - 0.1 * (t / 0.135), s, 0.95), l = [0.009, 0.012, 0.007, 0.005, 0.019, 0.016][i] ?? 0.0075 - 0.0003 * i; b.spine(e, [e[0] * 1.01, e[1] - l, e[2] + 0.18 * l], 0.0011 + 0.11 * l, [4, t, s, 0], [0, 0, -0.1 * l], 5, 6); }
+    for (const s of [-1, 1] as const) for (let i = 0; i < 13; i++) { const t = 0.008 + 0.0088 * i, e = o.on(t, -0.33 - 0.1 * (t / 0.135), s, 0.95), l = [0.009, 0.012, 0.007, 0.005, 0.019, 0.016][i] ?? 0.0075 - 0.0003 * i; b.spine(e, [e[0] * 1.01, e[1] - l, e[2] + 0.18 * l], 0.0011 + 0.11 * l, [4, 0, s, 0], [0, 0, -0.1 * l], 5, 6); }
   },
   grain: [0.009, 0.0007],
   tone: `back=mix(vec3(.15,.085,.042),vec3(.115,.082,.05),vVar.y); belly=vec3(.34,.245,.15); dust=vec3(.26,.1,.055);`,
@@ -38,7 +48,7 @@ const dimetrodon = quadrupede({
     float v=t, x=vRig.z, e=abs(fract(x+.5)-.5), m=vnoise(vec2(x*.55+vVar.y*30.,v*3.2)), st=vnoise(vec2(x*9.,v*2.5)), ves=smoothstep(.1,.0,abs(vnoise(vec2(x*2.6,v*9.+2.*st))-.5));
     c=mix(vec3(.13,.066,.036),vec3(.33,.105,.045),smoothstep(.18,.8,v+.35*(m-.5))); c=mix(c,vec3(.4,.24,.1),smoothstep(.62,.72,m)*smoothstep(.2,.55,v)*.55); c=mix(c,vec3(.055,.034,.026),smoothstep(.9,1.,v+.1*(st-.5))*.7); c*=.72+.4*st; c*=1.-.28*ves*smoothstep(5.*vSize,1.5*vSize,dist);
     float rib=vRig.w>.5?1.:smoothstep(.17,.03,e); c=mix(c,mix(vec3(.2,.12,.07),vec3(.1,.06,.04),v),rib*.5); h=vRig.w>.5?0.:.012*rib+.0025*ves; s.ao=mix(.6,1.,smoothstep(0.,.2,v)); s.rough=.55; thin=.55*(1.-rib); s.sss=vec3(.3,.1,.05)*(1.-rib); }
-  else { float band=smoothstep(.15,.6,sin(vL.z*46.+2.2*vnoise(vec2(vL.z*14.,vL.y*20.))+vVar.y*9.))*smoothstep(-.35,.35,d); if(!leg) c*=1.-.42*band*smoothstep(.17,.24,t); c=mix(c,c*vec3(1.25,.95,.75),smoothstep(.16,.08,t)*.6); }`,
+  else { float band=smoothstep(.15,.6,sin(vL.z*46.+2.2*vnoise(vec2(vL.z*14.,vL.y*20.))+vVar.y*9.))*smoothstep(-.35,.35,d); c*=1.-.42*band*smoothstep(.17,.24,t)*(1.-leg); h+=${RIBS}*smoothstep(.27,.33,t)*smoothstep(.54,.46,t); c=mix(c,c*vec3(1.25,.95,.75),smoothstep(.16,.08,t)*.6); }`,
 });
 
 /** Eryops: un anfibio da due metri, tutto testa e bocca, a suo agio sulla riva. */
@@ -49,13 +59,18 @@ const eryops = quadrupede({
   square: 2.5,
   front: { at: 0.34, hip: [0.066, 0.085], knee: [0.142, 0.08, 0.018], ankle: [0.138, 0.026, -0.016], thick: [0.036, 0.024, 0.018], foot: 0.07, toes: 4, claw: 0.004 },
   hind: { at: 0.655, hip: [0.046, 0.08], knee: [0.124, 0.082, -0.03], ankle: [0.118, 0.026, 0.02], thick: [0.036, 0.022, 0.016], foot: 0.072, toes: 5, claw: 0.004 },
-  eye: [0.165, 0.86, 0.0115], neck: [0.29, -0.1], beat: BEAT.eryops, lift: 0.024, sway: 0.016, mouth: [0.25, -0.1, -0.2],
-  more(b, o) { for (const s of [-1, 1] as const) for (let i = 0; i < 22; i++) { const t = 0.006 + 0.0098 * i, e = o.on(t, -0.16, s, 0.955), l = i % 6 === 1 ? 0.011 : 0.0055; b.spine(e, [e[0] * 1.004, e[1] - l, e[2]], 0.0016, [4, t, s, 0], [0, 0, 0], 4, 5); } },
+  eye: [0.165, 0.72, 0.0095], neck: [0.29, -0.1], beat: BEAT.eryops, lift: 0.024, sway: 0.016, mouth: [0.25, -0.1, -0.2],
+  flesh: (o) => [
+    // Le orbite rialzate sul tetto del cranio, le narici, i muscoli della mandibola larga e il collo corto e grosso.
+    lump(o.on(0.168, 0.84, 1, 0.9), [0.021, 0.014, 0.024], 0.018), lump(o.on(0.03, 0.75, 1, 0.9), [0.008, 0.006, 0.009], 0.01), muscle(o.on(0.13, -0.25, 1, 0.84), o.on(0.245, -0.15, 1, 0.86), 0.016, 0.022, 0.02),
+    muscle(o.on(0.22, 0.5, 1, 0.7), o.on(0.34, 0.5, 1, 0.75), 0.022, 0.026, 0.04), muscle([0, o.y(0.3) + 0.8 * o.h(0.3), -0.2], [0, o.y(0.62) + 0.86 * o.h(0.62), 0.12], 0.012, 0.01, 0.03),
+  ],
+  more(b, o) { for (const s of [-1, 1] as const) for (let i = 0; i < 22; i++) { const t = 0.006 + 0.0098 * i, e = o.on(t, -0.16, s, 0.955), l = i % 6 === 1 ? 0.011 : 0.0055; b.spine(e, [e[0] * 1.004, e[1] - l, e[2]], 0.0016, [4, 0, s, 0], [0, 0, 0], 4, 5); } },
   grain: [0.011, 0.0008],
   tone: `back=mix(vec3(.088,.072,.043),vec3(.07,.072,.05),vVar.y); belly=vec3(.33,.27,.18); dust=vec3(.2,.08,.045); s.rough=.44;`,
   skin: /* glsl */ `float sp=smoothstep(.5,.66,vnoise(vL.zx*21.+vVar.y*60.)+.18*(n2-.5)); c*=1.-.45*sp*smoothstep(-.3,.3,d); c=mix(c,vec3(.19,.15,.085),smoothstep(.62,.72,vnoise(vL.zx*13.+9.))*.4*smoothstep(-.1,.4,d));
   // Il tetto del cranio è osso scolpito sotto una pelle sottile.
-  if(vRig.x<.5&&t<.27){ float pit=voro(vec2(vL.z,vRig.z)*vSize*34.,2.).z, k=smoothstep(.0,.4,d)*smoothstep(8.,2.,dist); h+=.004*smoothstep(.15,.5,pit)*k; c*=1.-.25*k*smoothstep(.45,.1,pit); }
+  if(vRig.x<.5&&t<.27){ float pit=voro(vL.zx*vSize*34.,2.).z, k=smoothstep(.0,.4,d)*smoothstep(8.,2.,dist); h+=.0024*smoothstep(.1,.55,pit)*k; c*=1.-.2*k*smoothstep(.45,.1,pit); }
   float wet=smoothstep(.34,.1,vW.y); s.rough=mix(s.rough,.2,wet); c*=mix(1.,.62,wet);`,
 });
 
@@ -67,82 +82,95 @@ const diplocaulus = quadrupede({
   front: { at: 0.245, hip: [0.046, 0.03], knee: [0.084, 0.026, 0.012], ankle: [0.096, 0.01, -0.012], thick: [0.012, 0.008, 0.0055], foot: 0.032, toes: 4, claw: 0.002 },
   hind: { at: 0.52, hip: [0.042, 0.028], knee: [0.084, 0.026, -0.012], ankle: [0.096, 0.01, 0.014], thick: [0.013, 0.008, 0.0055], foot: 0.034, toes: 5, claw: 0.002 },
   eye: [0.062, 0.82, 0.0068], neck: [0.16, -0.05], beat: BEAT.diplocaulus, lift: 0.008, sway: 0.02, mouth: [0.075, -0.05, -0.2],
-  more(b) {
-    // Le corna del cranio, larghe quanto un terzo dell'animale, e i lembi di pelle che le uniscono al corpo.
-    const horn = (c: number): V3 => [0.172 * c, 0.033 - 0.012 * c * c, -0.452 + 0.005 * abs(c) + 0.118 * abs(c) ** 1.9];
-    b.tube(64, 16, (t) => horn(t * 2 - 1), (t) => { const c = abs(t * 2 - 1), e = sqrt(clamp((1 - c) / 0.05)); return [mix(0.05, 0.015, c ** 0.8) * e, mix(0.0195, 0.0075, c) * e]; }, (t) => [6, 0.05, t * 2 - 1, 0]);
-    for (const s of [-1, 1] as const) b.sheet(14, 8, (u, v) => { const a = horn(s * mix(0.25, 0.93, v)), e: V3 = [s * mix(0.05, 0.06, v), 0.03, mix(-0.36, -0.27, v)], k = u ** 0.8; return [mix(a[0], e[0], k), mix(a[1], e[1], k) - 0.006 * sin(u * PI), mix(a[2], e[2], k)]; }, (_, v) => [6, 0.1, v, 1]);
+  flesh(o) {
+    // Le corna del cranio, larghe quanto un terzo dell'animale, e i lembi di pelle che le uniscono al collo: un corpo solo.
+    const X = 0.172, thin = 0.62 * o.cell, mid = (c: number) => -0.45 + 0.118 * c ** 1.9, rise = (c: number) => 0.032 - 0.011 * c * c;
+    // Una lama: a ogni larghezza una sezione ovale, e `to` dice dove finisce dietro.
+    const blade = (end: number, thick: (c: number) => number, from: (c: number) => number, to: (c: number) => number, k: number): Flesh => ({
+      c: [X / 2, 0.03, -0.38], r: 0.16, k,
+      d(x, y, z) { const c = min(1, x / (X * end)), g = X * end, a = from(c), e = to(c), round = sqrt(max(1e-3, 1 - clamp((c - 0.88) / 0.12) ** 2)), rz = max(thin, ((e - a) / 2) * round), ry = max(thin, thick(c) * round), q = (z - (a + e) / 2) / rz, p = (y - rise(c * end)) / ry, n = Math.hypot(q, p), d = n < 1e-4 ? -ry : (n * (n - 1)) / Math.hypot(q / rz, p / ry); return x > g ? Math.hypot(max(0, d), x - g) : d * 0.85; },
+    });
+    return [blade(1, (c) => mix(0.018, 0.0075, c), (c) => mid(c) - mix(0.044, 0.014, c ** 0.8), (c) => mid(c) + mix(0.044, 0.014, c ** 0.8), 0.014), blade(0.86, (c) => mix(0.012, 0.0045, c), (c) => mid(c), (c) => mix(-0.25, -0.335, sqrt(c)), 0.012), lump(o.on(0.062, 0.8, 1, 0.9), [0.011, 0.007, 0.012], 0.01)];
   },
   grain: [0.007, 0.0005],
-  tone: `back=mix(vec3(.1,.078,.045),vec3(.072,.07,.045),vVar.y); belly=vec3(.36,.29,.19); dust=vec3(.2,.08,.045); s.rough=.3; if(vRig.x>5.5&&vRig.x<6.5) d=vL.y>.024?1.:-.6;`,
-  skin: /* glsl */ `float sp=smoothstep(.56,.64,vnoise(vL.zx*34.+vVar.y*60.)); c=mix(c,vec3(.24,.17,.08),sp*.55*smoothstep(-.1,.3,d)); c*=1.-.4*smoothstep(.6,.7,vnoise(vL.xz*52.+20.)); if(vRig.x>5.5&&vRig.w>.5) c*=.8;`,
+  tone: `back=mix(vec3(.1,.078,.045),vec3(.072,.07,.045),vVar.y); belly=vec3(.36,.29,.19); dust=vec3(.2,.08,.045); s.rough=.3; if(hide) d=mix(d,vL.y>.022?.9:-.6,smoothstep(.055,.08,abs(vL.x))*smoothstep(.3,.2,t));`,
+  skin: /* glsl */ `float sp=smoothstep(.56,.64,vnoise(vL.zx*34.+vVar.y*60.)); c=mix(c,vec3(.24,.17,.08),sp*.55*smoothstep(-.1,.3,d)); c*=1.-.4*smoothstep(.6,.7,vnoise(vL.xz*52.+20.));`,
 });
 
 // ————— Karoo
 
-type Cheek = { [k in 'droop' | 'tusk' | 'face' | 'legs' | 'belly' | 'tail' | 'foot']: number };
-/** I dicinodonti: un becco, due zanne o nessuna, un corpo a botte. `droop`: quanto il muso piega in giù; `face`: quanto è lungo il capo. */
+type Cheek = { [k in 'droop' | 'tusk' | 'face' | 'snout' | 'legs' | 'belly' | 'tail' | 'foot']: number };
+/** I dicinodonti: un becco, due zanne o nessuna, un corpo a botte. `droop`: quanto il muso piega in giù; `face`: quanto è lungo il capo; `snout`: quanto è largo e profondo il muso. */
 const dicinodonte = (k: Cheek, beat: number, grain: readonly [number, number], tone: string, skin: string) => {
-  const F = k.face, B = k.belly, Y = 0.118 + k.legs, end = 1 - k.tail;
+  const F = k.face, N = k.snout, B = k.belly, Y = 0.118 + k.legs, end = 1 - k.tail;
   return quadrupede({
     axis: [[0, Y - 0.03 - k.droop], [F * 0.28, Y - 0.006 - 0.72 * k.droop], [F * 0.62, Y + 0.012 - 0.2 * k.droop], [F, Y + 0.018], [F + 0.08, Y + 0.008], [0.42, Y], [0.7, Y + 0.004], [end, Y - 0.006], [1, Y - 0.07]],
-    wide: [[0, 0.024], [F * 0.1, 0.032], [F * 0.28, 0.04], [F * 0.5, 0.055], [F * 0.78, 0.075], [F * 0.95, 0.075], [F + 0.055, 0.064], [F + 0.13, 0.088 * B], [0.45, 0.112 * B], [0.62, 0.112 * B], [0.76, 0.088 * B], [end, 0.05 * B], [end + 0.35 * k.tail, 0.024], [1, 0.004]],
-    high: [[0, 0.036], [F * 0.1, 0.049], [F * 0.28, 0.06], [F * 0.5, 0.069], [F * 0.78, 0.073], [F * 0.95, 0.072], [F + 0.055, 0.068], [F + 0.13, 0.092 * B], [0.45, 0.116 * B], [0.62, 0.114 * B], [0.76, 0.096 * B], [end, 0.06 * B], [end + 0.35 * k.tail, 0.03], [1, 0.005]],
+    wide: [[0, 0.024 * N], [F * 0.1, 0.032 * N], [F * 0.28, 0.04 * N], [F * 0.5, 0.055], [F * 0.78, 0.075], [F * 0.95, 0.075], [F + 0.055, 0.064], [F + 0.13, 0.088 * B], [0.45, 0.112 * B], [0.62, 0.112 * B], [0.76, 0.088 * B], [end, 0.056 * B], [end + 0.3 * k.tail, 0.034], [end + 0.62 * k.tail, 0.018], [1, 0.006]],
+    high: [[0, 0.036 * N], [F * 0.1, 0.049 * N], [F * 0.28, 0.06 * N], [F * 0.5, 0.069], [F * 0.78, 0.073], [F * 0.95, 0.072], [F + 0.055, 0.068], [F + 0.13, 0.092 * B], [0.45, 0.116 * B], [0.62, 0.114 * B], [0.76, 0.096 * B], [end, 0.064 * B], [end + 0.3 * k.tail, 0.038], [end + 0.62 * k.tail, 0.02], [1, 0.006]],
     square: 2.35,
     front: { at: F + 0.135, hip: [0.056, Y - 0.005], knee: [0.124, Y * 0.56, 0.03], ankle: [0.096, 0.036, -0.004], thick: [0.052, 0.033, 0.026], foot: k.foot, toes: 5, claw: 0.018 },
     hind: { at: end - 0.1, hip: [0.046, Y + 0.008], knee: [0.098, Y * 0.56, -0.034], ankle: [0.078, 0.038, 0.014], thick: [0.06, 0.036, 0.026], foot: k.foot * 1.04, toes: 5, claw: 0.016 },
     eye: [F * 0.45, 0.5, 0.0092], neck: [F + 0.03, 0.42], beat, lift: 0.032, sway: 0.006, mouth: [F * 0.46, -0.42, -0.5],
+    flesh: (o) => [
+      // La punta uncinata del becco, il rigonfiamento da cui scende la zanna, l'arcata sull'occhio, lo zigomo che si allarga all'indietro, la mandibola e la nuca potente.
+      muscle([0, o.y(0.02) - 0.1 * o.h(0.02), -0.484], [0, o.y(0) - 0.86 * o.h(0.02), -0.491], 0.022, 0.0125, 0.02),
+      muscle(o.on(F * 0.5, 0.1, 1, 0.86), o.on(F * 0.34, -0.5, 1, 0.9), 0.01, 0.013, 0.016), muscle(o.on(F * 0.34, 0.66, 1, 0.94), o.on(F * 0.6, 0.66, 1, 0.9), 0.0075, 0.009, 0.018),
+      muscle(o.on(F * 0.58, 0, 1, 0.92), o.on(F * 0.98, 0.22, 1, 1), 0.011, 0.02, 0.022), muscle(o.on(F * 0.42, -0.66, 1, 0.8), o.on(F * 0.92, -0.45, 1, 0.82), 0.014, 0.024, 0.026),
+      muscle([0, o.y(F * 0.9) + 0.6 * o.h(F * 0.9), F * 0.9 - 0.5], [0, o.y(F + 0.14) + 0.62 * o.h(F + 0.14), F - 0.36], 0.026, 0.04, 0.05), muscle(o.on(F, 0.1, 1, 0.62), o.on(F + 0.13, 0.1, 1, 0.66), 0.034, 0.05, 0.05),
+    ],
     more(b, o) {
-      // La punta uncinata del becco; il resto del corno è colore e pelle liscia sul muso (vedi `BEAK`).
-      b.spine([0, o.y(0.01) - 0.05 * o.h(0.01), -0.4915], [0, o.y(0) - 0.92 * o.h(0.012), -0.4975], 0.0155, [3, 0.1, 0, 0], [0, 0, -0.004], 7, 10);
       for (const s of [-1, 1] as const) {
-        // Zigomo sporgente, e la zanna che scende dalla mascella.
-        b.tube(14, 10, (t) => o.on(F * mix(0.42, 1, t), 0.14 - 0.12 * t, s, 0.93), (t) => 0.0165 * sqrt(sin(mix(0.05, 0.95, t) * PI)), [6, F * 0.7, s, 0]);
-        if (k.tusk) { const e = o.on(F * 0.36, -0.38, s, 0.92); b.ball([e[0] * 0.96, e[1] + 0.008, e[2] + 0.004], [0.0115, 0.02, 0.0135], [6, F * 0.36, s, 0], 10); b.spine([e[0], e[1] - 0.004, e[2] + 0.002], [e[0] * 1.04, e[1] - k.tusk, e[2] - 0.2 * k.tusk], 0.0095, [4, 0.1, s, 0], [0, 0, 0.07 * k.tusk], 9, 10); }
+        // La zanna che scende dalla mascella.
+        if (k.tusk) { const e = o.on(F * 0.36, -0.38, s, 0.92); b.spine([e[0], e[1] - 0.004, e[2] + 0.002], [e[0] * 1.04, e[1] - k.tusk, e[2] - 0.2 * k.tusk], 0.0095, [4, 0, s, 0], [0, 0, 0.07 * k.tusk], 9, 10); }
       }
     },
     grain, tone, skin: skin + BEAK(F),
   });
 };
 /** Il corno del becco, sopra e sotto: liscio, scuro, fin dove comincia la pelle. */
-const BEAK = (F: number) => /* glsl */ `if(vRig.x<.5){ float k=smoothstep(${(F * 0.3).toFixed(4)},${(F * 0.2).toFixed(4)},t+.03*(n-.5)-.012*d); c=mix(c,mix(vec3(.105,.085,.062),vec3(.19,.155,.115),vnoise(vec2(t*120.,vT.y*9.)))*(.8+.3*n2),k); h*=1.-.85*k; s.rough=mix(s.rough,.46,k); }`;
+const BEAK = (F: number) => /* glsl */ `if(vRig.x<.5){ float k=smoothstep(${(F * 0.3).toFixed(4)},${(F * 0.2).toFixed(4)},t+.03*(n-.5)-.012*d); c=mix(c,mix(vec3(.105,.085,.062),vec3(.19,.155,.115),vnoise(vec2(t*120.,d*6.)))*(.8+.3*n2),k); h*=1.-.85*k; s.rough=mix(s.rough,.46,k); }`;
 
 /** Daptocephalus: il grande erbivoro degli ultimi boschi del Karoo. */
-const daptocephalus = dicinodonte({ droop: 0.02, tusk: 0.062, face: 0.215, legs: 0.105, belly: 1, tail: 0.13, foot: 0.07 }, BEAT.daptocephalus, [0.012, 0.0008],
+const daptocephalus = dicinodonte({ droop: 0.02, tusk: 0.062, face: 0.215, snout: 1, legs: 0.105, belly: 1, tail: 0.13, foot: 0.07 }, BEAT.daptocephalus, [0.012, 0.0008],
   `back=mix(vec3(.135,.108,.078),vec3(.16,.118,.075),vVar.y); belly=vec3(.27,.215,.155); dust=vec3(.21,.165,.11);`,
-  /* glsl */ `c*=1.-.3*smoothstep(.5,.75,vnoise(vL.zx*9.+vVar.y*50.))*smoothstep(-.1,.5,d); if(!leg) c=mix(c,c*.62,smoothstep(.75,.97,d)*.8);`);
+  /* glsl */ `c*=1.-.3*smoothstep(.5,.75,vnoise(vL.zx*9.+vVar.y*50.))*smoothstep(-.1,.5,d); c=mix(c,c*.62,smoothstep(.75,.97,d)*.8*(1.-leg));`);
 
 /** Diictodon: mezzo metro, corpo lungo e zampe corte da scavatore. */
-const diictodon = dicinodonte({ droop: 0.012, tusk: 0.03, face: 0.2, legs: 0.05, belly: 0.78, tail: 0.15, foot: 0.066 }, BEAT.diictodon, [0.0035, 0.00025],
+const diictodon = dicinodonte({ droop: 0.012, tusk: 0.03, face: 0.2, snout: 1, legs: 0.05, belly: 0.78, tail: 0.15, foot: 0.066 }, BEAT.diictodon, [0.0035, 0.00025],
   `back=mix(vec3(.17,.11,.06),vec3(.13,.095,.06),vVar.y); belly=vec3(.33,.25,.165); dust=vec3(.21,.165,.11);`,
-  /* glsl */ `float band=smoothstep(.2,.7,sin(vRig.z*95.))*smoothstep(-.1,.35,d); if(!leg) c*=1.-.35*band*smoothstep(.2,.3,t);`);
+  /* glsl */ `float band=smoothstep(.2,.7,sin(asin(clamp(d,-1.,1.))*7.5+1.))*smoothstep(-.1,.35,d); c*=1.-.35*band*smoothstep(.2,.3,t)*(1.-leg);`);
 
 /** Lystrosaurus: il muso piegato in giù, le zampe larghe, la pelle a fossette delle mummie trovate nel 2022. */
-const lystrosaurus = dicinodonte({ droop: 0.066, tusk: 0.046, face: 0.2, legs: 0.064, belly: 1, tail: 0.11, foot: 0.072 }, BEAT.lystrosaurus, [0.007, 0.0005],
+const lystrosaurus = dicinodonte({ droop: 0.05, tusk: 0.046, face: 0.19, snout: 1.34, legs: 0.064, belly: 1, tail: 0.11, foot: 0.072 }, BEAT.lystrosaurus, [0.007, 0.0005],
   `back=mix(vec3(.19,.135,.09),vec3(.15,.115,.085),vVar.y); belly=vec3(.31,.24,.17); dust=vec3(.33,.19,.12);`,
-  /* glsl */ `float wr=vnoise(vec2(q.x*9.+n,q.y*30.)); h+=.0022*wr; c*=.84+.26*wr; if(!leg) c*=1.-.22*smoothstep(.5,.72,vnoise(vL.zx*11.+vVar.y*30.));`);
+  /* glsl */ `float wr=vnoise3(P*vec3(28.,28.,10.)+n); h+=.0022*wr; c*=.84+.26*wr; c*=1.-.22*smoothstep(.5,.72,vnoise(vL.zx*11.+vVar.y*30.))*(1.-leg);`);
 
 /** Inostrancevia: il più grande dei gorgonopsi, zanne da quindici centimetri. */
 const inostrancevia = quadrupede({
   axis: [[0, 0.262], [0.07, 0.272], [0.17, 0.284], [0.24, 0.276], [0.34, 0.258], [0.5, 0.25], [0.66, 0.248], [0.76, 0.222], [0.88, 0.165], [1, 0.118]],
-  wide: [[0, 0.013], [0.015, 0.02], [0.05, 0.0235], [0.09, 0.0265], [0.13, 0.036], [0.165, 0.042], [0.2, 0.039], [0.26, 0.046], [0.34, 0.056], [0.48, 0.061], [0.6, 0.05], [0.67, 0.042], [0.75, 0.026], [0.87, 0.012], [1, 0.0025]],
-  high: [[0, 0.02], [0.015, 0.031], [0.05, 0.0385], [0.09, 0.0395], [0.13, 0.043], [0.165, 0.046], [0.2, 0.047], [0.26, 0.061], [0.34, 0.077], [0.48, 0.074], [0.6, 0.06], [0.67, 0.053], [0.75, 0.033], [0.87, 0.0155], [1, 0.003]],
+  wide: [[0, 0.012], [0.015, 0.0175], [0.05, 0.0245], [0.09, 0.0275], [0.13, 0.036], [0.165, 0.042], [0.2, 0.039], [0.26, 0.046], [0.36, 0.062], [0.47, 0.06], [0.59, 0.045], [0.67, 0.042], [0.75, 0.026], [0.87, 0.012], [1, 0.0025]],
+  high: [[0, 0.018], [0.015, 0.0275], [0.05, 0.0385], [0.09, 0.0405], [0.13, 0.043], [0.165, 0.046], [0.2, 0.047], [0.26, 0.062], [0.35, 0.082], [0.47, 0.074], [0.59, 0.056], [0.67, 0.053], [0.75, 0.033], [0.87, 0.0155], [1, 0.003]],
   square: 2.3,
   front: { at: 0.305, hip: [0.032, 0.238], knee: [0.082, 0.158, 0.032], ankle: [0.064, 0.036, -0.008], thick: [0.043, 0.024, 0.0165], foot: 0.056, toes: 5, claw: 0.017 },
   hind: { at: 0.655, hip: [0.028, 0.244], knee: [0.074, 0.156, -0.042], ankle: [0.058, 0.044, 0.026], thick: [0.048, 0.026, 0.0165], foot: 0.06, toes: 5, claw: 0.015 },
   eye: [0.118, 0.5, 0.0066], neck: [0.215, 0.2], beat: BEAT.inostrancevia, lift: 0.036, sway: 0.009, mouth: [0.145, -0.3, -0.5],
+  flesh: (o) => [
+    // La radice della zanna, il mento, l'arcata sull'occhio, lo zigomo e i muscoli che chiudono una bocca così; poi il collo.
+    muscle(o.on(0.085, 0.3, 1, 0.82), o.on(0.048, -0.3, 1, 0.86), 0.01, 0.0105, 0.018), lump([0, o.y(0.03) - 0.72 * o.h(0.03), -0.462], [0.012, 0.011, 0.024], 0.014), muscle(o.on(0.094, 0.64, 1, 0.96), o.on(0.145, 0.66, 1, 0.96), 0.0055, 0.007, 0.01),
+    muscle(o.on(0.11, 0, 1, 0.92), o.on(0.18, 0.1, 1, 0.96), 0.0075, 0.014, 0.014), muscle(o.on(0.105, -0.6, 1, 0.8), o.on(0.175, -0.25, 1, 0.84), 0.011, 0.018, 0.02),
+    muscle(o.on(0.17, 0.5, 1, 0.68), o.on(0.3, 0.45, 1, 0.7), 0.018, 0.028, 0.035), muscle(o.on(0.18, -0.5, 1, 0.55), o.on(0.3, -0.55, 1, 0.62), 0.014, 0.024, 0.035), muscle([0, o.y(0.2) + 0.84 * o.h(0.2), -0.3], [0, o.y(0.64) + 0.86 * o.h(0.64), 0.14], 0.012, 0.012, 0.03),
+  ],
   more(b, o) {
     for (const s of [-1, 1] as const) {
       // La zanna sta in un rigonfiamento della mascella e scende oltre il labbro.
-      const e = o.on(0.052, -0.36, s, 0.97); b.ball([e[0] * 0.97, e[1] + 0.008, e[2] + 0.003], [0.0072, 0.016, 0.0125], [6, 0.05, s, 0], 10);
-      b.spine([e[0], e[1] + 0.004, e[2]], [e[0] * 1.02, e[1] - 0.041, e[2] + 0.012], 0.0061, [4, 0.05, s, 0], [0, 0, -0.005], 10, 10);
-      for (let i = 0; i < 4; i++) { const t = 0.004 + 0.0085 * i, p = o.on(t, -0.32, s, 0.95); b.spine(p, [p[0], p[1] - 0.0125, p[2] + 0.001], 0.0024, [4, t, s, 0], [0, 0, 0], 5, 6); }
-      b.tube(8, 8, (t) => o.on(mix(0.085, 0.15, t), 0.6 - 0.1 * t, s, 1), (t) => 0.0058 * sqrt(sin(mix(0.08, 0.92, t) * PI)), [6, 0.11, s, 0]);
+      const e = o.on(0.052, -0.36, s, 0.97);
+      b.spine([e[0], e[1] + 0.004, e[2]], [e[0] * 1.02, e[1] - 0.041, e[2] + 0.012], 0.0061, [4, 0, s, 0], [0, 0, -0.005], 10, 10);
+      for (let i = 0; i < 4; i++) { const t = 0.004 + 0.0085 * i, p = o.on(t, -0.32, s, 0.95); b.spine(p, [p[0], p[1] - 0.0125, p[2] + 0.001], 0.0024, [4, 0, s, 0], [0, 0, 0], 5, 6); }
     }
   },
   grain: [0.008, 0.0005],
   tone: `back=mix(vec3(.105,.078,.058),vec3(.12,.082,.052),vVar.y); belly=vec3(.29,.22,.155); dust=vec3(.21,.165,.11); s.rough=.56;`,
-  skin: /* glsl */ `float st=smoothstep(.35,.75,sin(vL.z*58.+3.*vnoise(vec2(vL.z*9.,vL.y*16.))))*smoothstep(-.25,.4,d)*smoothstep(.2,.32,t); if(!leg) c*=1.-.38*st; if(t<.03&&!leg){ c=mix(c,vec3(.03,.022,.02),smoothstep(.028,.008,t)*smoothstep(-.2,.25,d)*.85); s.rough=.35; } float wr=vnoise(vec2(q.x*12.,q.y*40.)); h+=.0016*wr*smoothstep(.17,.3,t);`,
+  skin: /* glsl */ `float st=smoothstep(.35,.75,sin(vL.z*58.+3.*vnoise(vec2(vL.z*9.,vL.y*16.))))*smoothstep(-.25,.4,d)*smoothstep(.2,.32,t); c*=1.-.38*st*(1.-leg); if(t<.03){ c=mix(c,vec3(.03,.022,.02),smoothstep(.028,.008,t)*smoothstep(-.2,.25,d)*.85); s.rough=.35; } float wr=vnoise3(P*vec3(34.,34.,12.)); h+=.0016*wr*smoothstep(.17,.3,t)+${RIBS}*smoothstep(.33,.4,t)*smoothstep(.62,.54,t);`,
 });
 
 /** Pareiasaurus: due metri e mezzo di rettile corazzato, con il capo pieno di bozzi. */
@@ -154,18 +182,23 @@ const pareiasaurus = quadrupede({
   front: { at: 0.285, hip: [0.084, 0.215], knee: [0.158, 0.132, 0.02], ankle: [0.128, 0.04, -0.008], thick: [0.06, 0.042, 0.034], foot: 0.078, toes: 5, claw: 0.015 },
   hind: { at: 0.7, hip: [0.07, 0.218], knee: [0.122, 0.128, -0.03], ankle: [0.104, 0.04, 0.012], thick: [0.066, 0.045, 0.034], foot: 0.078, toes: 4, claw: 0.014 },
   eye: [0.078, 0.5, 0.0078], neck: [0.19, 0.3], beat: BEAT.pareiasaurus, lift: 0.028, sway: 0.006, mouth: [0.085, -0.3, -0.45],
+  flesh: (o) => [
+    // Le guance larghe che scendono oltre la mandibola, l'arcata sull'occhio, il collo corto e la gobba delle spalle.
+    muscle(o.on(0.085, -0.2, 1, 0.9), o.on(0.14, -0.55, 1, 0.94), 0.017, 0.022, 0.022), muscle(o.on(0.065, 0.66, 1, 0.94), o.on(0.1, 0.7, 1, 0.94), 0.0085, 0.01, 0.013), lump([0, o.y(0.02) + 0.5 * o.h(0.02), -0.48], [0.02, 0.014, 0.018], 0.016),
+    muscle(o.on(0.15, 0.2, 1, 0.7), o.on(0.27, 0.3, 1, 0.72), 0.04, 0.055, 0.06), muscle([0, o.y(0.16) + 0.6 * o.h(0.16), -0.34], [0, o.y(0.34) + 0.66 * o.h(0.34), -0.16], 0.03, 0.046, 0.06),
+    // I bozzi: in fila sul bordo delle guance, e sparsi sul muso e sotto la mandibola.
+    ...[0, 1, 2, 3, 4].map((i) => { const e = o.on(mix(0.078, 0.15, i / 4), -0.5, 1, 1.02), l = 0.016 - 0.002 * abs(i - 2.5); return muscle(e, [e[0] + 0.75 * l, e[1] - 0.9 * l, e[2] + 0.2 * l], 0.0115, 0.0065, 0.008); }),
+    ...([[0.02, 0.6, 0.009], [0.045, 0.66, 0.008], [0.1, 0.78, 0.01], [0.125, 0.45, 0.0095], [0.03, -0.7, 0.01], [0.06, -0.76, 0.011]] as const).map(([t, up, r]) => lump(o.on(t, up, 1, 1), [r, r, r], 0.008)),
+  ],
   more(b, o) {
     for (const s of [-1, 1] as const) {
-      // Le guance sono larghe, con il bordo a bozzi; altri stanno sotto la mandibola e sul muso.
-      for (let i = 0; i < 5; i++) { const e = o.on(mix(0.072, 0.142, i / 4), -0.62, s, 0.97), l = 0.015 - 0.0015 * abs(i - 2); b.spine([e[0], e[1] + 0.004, e[2]], [e[0] + s * 0.55 * l, e[1] - 0.8 * l, e[2] + 0.25 * l], 0.0095, [6, 0.12, s, 0], [0, 0, 0], 5, 8); }
-      for (const [t, up, r] of [[0.02, 0.6, 0.009], [0.045, 0.66, 0.008], [0.1, 0.72, 0.009], [0.125, 0.45, 0.0085], [0.03, -0.7, 0.008], [0.06, -0.76, 0.009]] as const) { const e = o.on(t, up, s, 0.98); b.ball(e, [r, r * 0.9, r], [6, t, s, 0], 8); }
       // Ossa nella pelle del dorso, a file.
-      if (b.q > 0.4) for (const [row, up] of [[0, 0.985], [1, 0.86], [2, 0.62]] as const) for (let i = 0; i < 17; i++) { const t = mix(0.22, 0.79, (i + 0.5 * (row % 2)) / 17), e = o.on(t, up, s, 0.985), r = 0.0105 * (1 - 0.2 * row) * (0.75 + 0.5 * sin(t * 5)); b.ball(e, [r * (up > 0.9 ? 1 : 0.55), r * (up > 0.9 ? 0.55 : 0.9), r * 1.05], [6, t, s, 1], 6); }
+      if (b.q > 0.4) for (const [row, up] of [[0, 0.985], [1, 0.86], [2, 0.62]] as const) for (let i = 0; i < 17; i++) { const t = mix(0.22, 0.79, (i + 0.5 * (row % 2)) / 17), e = o.on(t, up, s, 0.985), r = 0.0105 * (1 - 0.2 * row) * (0.75 + 0.5 * sin(t * 5)); b.ball(e, [r * (up > 0.9 ? 1 : 0.55), r * (up > 0.9 ? 0.55 : 0.9), r * 1.05], [6, 0, s, 1], 6); }
     }
   },
   grain: [0.018, 0.0015],
   tone: `back=mix(vec3(.1,.088,.066),vec3(.12,.094,.062),vVar.y); belly=vec3(.235,.195,.14); dust=vec3(.21,.165,.11); s.rough=.72;`,
-  skin: /* glsl */ `if(vRig.x>5.5&&vRig.x<6.5) c=mix(back,vec3(.25,.2,.145),vRig.w>.5?.42:.3)*(.65+.6*n2); c*=1.-.28*smoothstep(.45,.7,vnoise(vL.zx*7.+vVar.y*50.)); h+=.004*vnoise(q*38.);`,
+  skin: /* glsl */ `if(vRig.x>5.5&&vRig.x<6.5) c=mix(back,vec3(.25,.2,.145),vRig.w>.5?.42:.3)*(.65+.6*n2); c*=1.-.28*smoothstep(.45,.7,vnoise(vL.zx*7.+vVar.y*50.)); h+=.004*vnoise3(P*38.);`,
 });
 
 // ————— Piante

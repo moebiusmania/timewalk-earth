@@ -65,7 +65,8 @@ uniform vec4 uSea; uniform vec3 uSeaExt, uSeaCol, uSeaSun; uniform sampler2D tCa
 ${SKY_UV}
 struct Surf { vec3 alb, n, gn, emis, sss; float rough, ao, f0; };
 vec3 shIrr(vec3 n){ return max(vec3(0), uSH[0]+uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x+uSH[4]*(n.x*n.y)+uSH[5]*(n.y*n.z)+uSH[6]*(3.*n.z*n.z-1.)+uSH[7]*(n.x*n.z)+uSH[8]*(n.x*n.x-n.y*n.y)); }
-vec3 skyRefl(vec3 r, float rough){ return textureLod(tSky, skyUv(r), rough*8.).rgb; }
+/** Cielo riflesso. Una superficie ruvida vede insieme cielo e terra per un tratto largo quanto la sua ruvidezza: la mappa, fittissima all'orizzonte, da sola lascerebbe una riga netta sui corpi. */
+vec3 skyRefl(vec3 r, float rough){ float a=2.*rough*rough; vec3 u=vec3(r.x,max(r.y,a),r.z), d=vec3(r.x,min(r.y,-a),r.z); return mix(textureLod(tSky,skyUv(normalize(d)),rough*8.).rgb,textureLod(tSky,skyUv(normalize(u)),rough*8.).rgb,smoothstep(-a-1e-4,a+1e-4,r.y)); }
 float shadowTap(sampler2D t, vec3 sc, float rad, float jit, float worldR){
   // Ricerca degli occlusori, poi filtro largo quanto la penombra reale del disco solare.
   float a=jit*6.2831, blk=0., n=0., sr=min(.55/worldR,.02);

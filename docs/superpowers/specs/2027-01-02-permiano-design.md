@@ -28,7 +28,7 @@ Walking forward (-z) is walking forward in time.
 - **Herds on land.** With `members > 1`, every walker is a body of its own with its own pace and footing, follows the leader loosely, and treats large neighbours as obstacles.
 - **Walking (every era, `stroll`).** An animal strolls between random spots in its territory and rests in between; `rest` is the share of time spent still. Its heading changes only with distance walked, along an arc no tighter than its body: it never pivots on the spot, and backs up when it has no room.
 - **Solid animals.** You cannot walk through an animal longer than a metre.
-- **Large quadrupeds.** One builder (`life/quadrupedi.ts`, like `pesci.ts` for fish): body, jointed limbs, planted feet. A foot on the ground moves back exactly as fast as the body moves forward, and stays where it is when the animal stops.
+- **Large quadrupeds.** One builder (`life/quadrupedi.ts`, like `pesci.ts` for fish): body, jointed limbs, planted feet. Trunk, muscles and limbs are volumes fused into one closed skin (`life/pelle.ts`), so a leg grows out of its shoulder or hip instead of being stuck to the flank. A foot on the ground moves back exactly as fast as the body moves forward, and stays where it is when the animal stops.
 - **Menu date** 260 → 255 Ma.
 
 ## What the sources changed
